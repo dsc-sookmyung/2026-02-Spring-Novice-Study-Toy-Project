@@ -98,4 +98,20 @@ public class ApplicationService {
         // 4. 신청 상태 변경
         application.changeStatus(ApplicationStatus.CANCELED);
     }
+    // 스터디 조회
+    @Transactional(readOnly = true)
+    public Application getMyApplication(Long studyId, String userId) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        Study study = studyRepository.findById(studyId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("스터디를 찾을 수 없습니다."));
+
+        return applicationRepository
+                .findByUserAndStudy(user, study)
+                .orElse(null);
+    }
 }

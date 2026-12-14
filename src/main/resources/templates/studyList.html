@@ -55,7 +55,9 @@
         <div class="panel" th:each="study : ${studies}">
             <h2>
                 <a th:href="@{/studies/{id}(id=${study.id})}"
-                   th:text="${study.title}">스터디 제목</a>
+                   th:text="${#strings.isEmpty(study.title) ? '제목 없는 스터디' : study.title}">
+                    스터디 제목
+                </a>
             </h2>
 
             <p th:text="${study.content}">스터디 소개</p>

@@ -17,7 +17,7 @@ public class ApplicationController {
 
     // 스터디 참가 신청
     @PostMapping("/studies/{studyId}")
-    public ResponseEntity<Void> apply(
+    public ResponseEntity<String> apply(
             @PathVariable Long studyId,
             @AuthenticationPrincipal OidcUser account) {
 
@@ -25,11 +25,14 @@ public class ApplicationController {
             return ResponseEntity.status(401).build();
         }
 
-        applicationService.apply(studyId, account.getSubject());
+        try {
+            applicationService.apply(studyId, account.getSubject());
+            return ResponseEntity.status(201).build();
 
-        return ResponseEntity.status(201).build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(e.getMessage());
+        }
     }
-
     // 스터디 참가 신청 취소
     @PostMapping("/{applicationId}/cancel")
     public ResponseEntity<Void> cancel(
@@ -43,5 +46,30 @@ public class ApplicationController {
         applicationService.cancel(applicationId, account.getSubject());
 
         return ResponseEntity.noContent().build();
+    }
+
+    // 스터디 조회
+    @GetMapping("/studies/{studyId}/me")
+    public ResponseEntity<?> getMyApplication(
+            @PathVariable Long studyId,
+            @AuthenticationPrincipal OidcUser account) {
+
+        if (account == null) {
+            return ResponseEntity.status(401).build();
+        }
+
+        var application = applicationService.getMyApplication(
+                studyId, account.getSubject());
+
+        if (application == null) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(
+                java.util.Map.of(
+                        "applicationId", application.getId(),
+                        "status", application.getStatus().name()
+                )
+        );
     }
 }
