@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -9,34 +10,47 @@
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 
-<main class="">
+<main>
     <div class="toolbar">
         <h1>스터디 목록</h1>
         <a class="button primary" th:href="@{/studies/new}">스터디 개설</a>
     </div>
 
-    <form class="toolbar filters" aria-label="검색" th:action="@{/studies}" method="get">
-        <input type="search" name="keyword" th:value="${param.keyword}"
-               aria-label="스터디 검색" placeholder="스터디 검색">
+    <form class="toolbar filters" aria-label="검색"
+          th:action="@{/studies}" method="get">
+
+        <input type="search" name="keyword"
+               th:value="${keyword}"
+               aria-label="스터디 검색"
+               placeholder="제목 또는 내용 검색">
 
         <label for="status">모집 상태</label>
         <select id="status" name="status">
             <option value="">전체</option>
-            <option value="open"
-                    th:selected="${param.status != null and param.status[0] == 'open'}">모집 중</option>
-            <option value="closed"
-                    th:selected="${param.status != null and param.status[0] == 'closed'}">모집 마감</option>
+            <option value="OPEN"
+                    th:selected="${status == 'OPEN'}">모집 중</option>
+            <option value="CLOSED"
+                    th:selected="${status == 'CLOSED'}">모집 마감</option>
+        </select>
+
+        <label for="sort">정렬</label>
+        <select id="sort" name="sort">
+            <option value="latest"
+                    th:selected="${sort == 'latest'}">최신순</option>
+            <option value="oldest"
+                    th:selected="${sort == 'oldest'}">오래된순</option>
         </select>
 
         <button type="submit">검색</button>
+        <a class="button" th:href="@{/studies}">초기화</a>
     </form>
 
-    <!-- 스터디가 없을 때 -->
+    <!-- 조회 결과가 없을 때 -->
     <p class="panel" th:if="${#lists.isEmpty(studies)}">
-        등록된 스터디가 없습니다.
+        조건에 맞는 스터디가 없습니다.
     </p>
 
-    <!-- 스터디가 있을 때 -->
+    <!-- 스터디 목록 -->
     <div th:unless="${#lists.isEmpty(studies)}">
         <div class="panel" th:each="study : ${studies}">
             <h2>
@@ -53,7 +67,9 @@
 
             <p>
                 모집 상태:
-                <span th:text="${study.recruitmentStatus}">OPEN</span>
+                <span th:text="${study.recruitmentStatus == 'OPEN' ? '모집 중' : (study.recruitmentStatus == 'CLOSED' ? '모집 마감' : study.recruitmentStatus)}">
+                    모집 중
+                </span>
             </p>
         </div>
     </div>
