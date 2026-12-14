@@ -8,15 +8,90 @@
 </head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
+
 <main class="">
     <h1>마이페이지</h1>
+
     <section>
         <h2>내 신청 내역</h2>
-        <div class="table-wrap"><table><thead><tr><th scope="col">스터디</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead><tbody><tr><td colspan="4">신청 내역이 없습니다.</td></tr></tbody></table></div>
+
+        <!-- 신청 상태 필터 -->
+        <form class="toolbar filters" th:action="@{/mypage}" method="get">
+            <label for="status">신청 상태</label>
+            <select id="status" name="status">
+                <option value="">전체</option>
+                <option value="PENDING" th:selected="${status == 'PENDING'}">신청 대기</option>
+                <option value="APPROVED" th:selected="${status == 'APPROVED'}">승인</option>
+                <option value="REJECTED" th:selected="${status == 'REJECTED'}">거절</option>
+                <option value="CANCELED" th:selected="${status == 'CANCELED'}">취소</option>
+            </select>
+            <button type="submit">조회</button>
+            <a class="button" th:href="@{/mypage}">초기화</a>
+        </form>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">스터디</th>
+                    <th scope="col">신청일</th>
+                    <th scope="col">상태</th>
+                    <th scope="col">관리</th>
+                </tr>
+                </thead>
+                <tbody>
+
+                <!-- 신청 내역이 없는 경우 -->
+                <tr th:if="${#lists.isEmpty(applications)}">
+                    <td colspan="4">조건에 맞는 신청 내역이 없습니다.</td>
+                </tr>
+
+                <!-- 내 신청 내역 출력 -->
+                <tr th:each="application : ${applications}">
+                    <td th:text="${application.study.title}">스터디 제목</td>
+
+                    <td th:text="${#temporals.format(application.createdAt, 'yyyy-MM-dd HH:mm')}">
+                        신청일
+                    </td>
+
+                    <td th:switch="${application.status.name()}">
+                        <span th:case="'PENDING'">신청 대기</span>
+                        <span th:case="'APPROVED'">승인</span>
+                        <span th:case="'REJECTED'">거절</span>
+                        <span th:case="'CANCELED'">취소</span>
+                    </td>
+
+                    <td>
+                        <a class="button"
+                           th:href="@{/studies/{id}(id=${application.study.id})}">
+                            상세 보기
+                        </a>
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
     </section>
+
     <section>
         <h2>내가 개설한 스터디</h2>
-        <div class="table-wrap"><table><thead><tr><th scope="col">스터디</th><th scope="col">모집 상태</th><th scope="col">현재 인원</th></tr></thead><tbody><tr><td colspan="3">개설한 스터디가 없습니다.</td></tr></tbody></table></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">스터디</th>
+                    <th scope="col">모집 상태</th>
+                    <th scope="col">현재 인원</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td colspan="3">개설한 스터디가 없습니다.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </section>
 </main>
 </body>
