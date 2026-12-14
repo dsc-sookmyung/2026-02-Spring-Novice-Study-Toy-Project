@@ -6,10 +6,12 @@
     <title>스터디 상세 | GDGoC 스터디</title>
     <link rel="stylesheet" th:href="@{/css/study.css}">
 </head>
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 
-<main class="">
+<main th:attr="data-study-id=${study.id}">
     <a class="link" th:href="@{/studies}">‹ 스터디 목록으로</a>
     <h1 th:text="${study.title}">스터디 상세</h1>
 
@@ -71,22 +73,79 @@
 
     <form method="dialog" class="actions">
         <button value="cancel">취소</button>
-        <button value="confirm" class="primary">신청하기</button>
+        <button value="confirm" class="primary"
+                id="confirm-apply-button">
+            신청하기
+        </button>
     </form>
 </dialog>
 
 <script>
     const applyDialog = document.querySelector('#apply-dialog');
+    const applyButton = document.querySelector('#apply-button');
+    const confirmApplyButton =
+        document.querySelector('#confirm-apply-button');
 
-    document.querySelector('#apply-button').addEventListener('click', () => {
+    // 현재 스터디 ID
+    const studyId = document.querySelector('main').dataset.studyId;
+
+    // CSRF 토큰
+    const csrfToken =
+        document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader =
+        document.querySelector('meta[name="_csrf_header"]')?.content;
+
+    // 참가 신청 팝업 열기
+    applyButton.addEventListener('click', () => {
         applyDialog.showModal();
     });
 
+    // 신청하기 버튼 클릭
+    confirmApplyButton.addEventListener('click', async () => {
+        confirmApplyButton.disabled = true;
+
+        try {
+            const headers = {};
+
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            const response = await fetch(
+                `/api/applications/studies/${studyId}`,
+                {
+                    method: 'POST',
+                    headers: headers
+                }
+            );
+
+            if (response.ok) {
+                alert('참가 신청이 완료되었습니다!');
+                applyButton.textContent = '신청 완료';
+                applyButton.disabled = true;
+            } else {
+                alert(`참가 신청 실패! (${response.status})`);
+            }
+
+        } catch (error) {
+            console.error(error);
+            alert('서버 연결 중 오류가 발생했습니다.');
+        } finally {
+            confirmApplyButton.disabled = false;
+        }
+    });
+
+    // 기존 찜하기 기능 유지
     const bookmarkButton = document.querySelector('#bookmark-button');
 
     bookmarkButton.addEventListener('click', () => {
-        const selected = bookmarkButton.getAttribute('aria-pressed') === 'true';
-        bookmarkButton.setAttribute('aria-pressed', String(!selected));
+        const selected =
+            bookmarkButton.getAttribute('aria-pressed') === 'true';
+
+        bookmarkButton.setAttribute(
+            'aria-pressed',
+            String(!selected)
+        );
     });
 </script>
 </body>
