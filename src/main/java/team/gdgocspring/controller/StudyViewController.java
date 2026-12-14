@@ -15,6 +15,7 @@ import team.gdgocspring.domain.Study;
 import team.gdgocspring.dto.AddStudyRequest;
 import team.gdgocspring.repository.StudyRepository;
 import team.gdgocspring.service.StudyService;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 public class StudyViewController {
@@ -44,12 +45,25 @@ public class StudyViewController {
         return "redirect:/studies";
     }
 
+
     // 스터디 목록 화면
     @GetMapping({"/", "/studies"})
-    public String list(Model model) {
-        model.addAttribute("studies", studyService.findAll());
+    public String list(
+            @RequestParam(defaultValue = "") String keyword,
+            @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "latest") String sort,
+            Model model) {
+
+        model.addAttribute("studies",
+                studyService.searchStudies(keyword, status, sort));
+
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("status", status);
+        model.addAttribute("sort", sort);
+
         return "studyList";
     }
+
 
     // 스터디 상세 화면
     @GetMapping("/studies/{id}")
