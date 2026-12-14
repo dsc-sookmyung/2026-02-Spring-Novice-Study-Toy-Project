@@ -29,8 +29,8 @@ public class StudyViewController {
     }
 
     @GetMapping({"/", "/studies"})
-    public String list(Model model) {
-        List<Study> studyList = studyService.getAllStudies();
+    public String list(Model model, @RequestParam(required = false) String keyword, @RequestParam(required = false) String status) {
+        List<Study> studyList = studyService.searchStudies(keyword, status);
         model.addAttribute("studies", studyList);
         return "studyList";
     }
