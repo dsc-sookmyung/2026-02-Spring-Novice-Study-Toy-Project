@@ -90,4 +90,10 @@ public class StudyService {
 
         return study;
     }
+
+    // 내가 개설한 스터디 조회
+    @Transactional(readOnly = true)
+    public List<Study> findMyStudies(String leaderId) {
+        return studyRepository.findByLeaderId(leaderId);
+    }
 }

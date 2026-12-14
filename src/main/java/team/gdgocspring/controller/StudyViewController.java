@@ -70,7 +70,12 @@ public class StudyViewController {
     }
 
     @GetMapping("/mypage")
-    public String myPage() {
+    public String myPage(Model model, Principal principal) {
+        List<StudyListViewResponse> studies = studyService.findMyStudies(principal.getName()).stream()
+                .map(StudyListViewResponse::new)
+                .toList();
+        model.addAttribute("mystudies", studies);
+
         return "myPage";
     }
 
