@@ -22,7 +22,45 @@
             <div class="toolbar"><strong>모집 상태</strong><span class="badge" th:classappend="${study.close} ? 'closed' : 'approved'" th:text="${study.close} ? '모집 마감' : '모집 중'"></span></div>
             <strong class="total" th:text="${currentCount} + ' / ' + ${study.capacity} + '명'"></strong>
             <span>스터디장 포함</span>
-            <button type="button" class="primary" id="apply-button">참가 신청</button>
+            <th:block th:unless="${owner}">
+                <button type="button"
+                        class="primary"
+                        id="apply-button"
+                        th:if="${applicationStatus == null
+                    or applicationStatus == 'CANCELLED'}"
+                        th:disabled="${study.close}"
+                        th:data-url="@{/api/studies/{id}/applications(id=${study.id})}"
+                        th:text="${study.close ? '모집 마감'
+                    : (applicationStatus == 'CANCELLED'
+                    ? '다시 신청하기' : '참가 신청')}">
+                    참가 신청
+                </button>
+                <th:block th:if="${applicationStatus == 'PENDING'}">
+
+                    <span class="badge">승인 대기 중</span>
+
+                    <button type="button"
+                            class="button"
+                            id="cancel-button"
+                            th:data-url="@{/api/studies/{id}/applications(id=${study.id})}">
+                        신청 취소
+                    </button>
+
+                </th:block>
+                <button type="button"
+                        class="primary"
+                        th:if="${applicationStatus == 'APPROVED'}"
+                        disabled>
+                    참가 확정
+                </button>
+                <button type="button"
+                        class="button"
+                        th:if="${applicationStatus == 'REJECTED'}"
+                        disabled>
+                    신청 거절
+                </button>
+
+            </th:block>
             <button class="bookmark-heart" id="bookmark-button" type="button" aria-label="찜하기" aria-pressed="false">
                 <span class="heart-off" aria-hidden="true">🤍</span>
                 <span class="heart-on" aria-hidden="true">❤️</span>
@@ -52,8 +90,6 @@
     </form>
 </dialog>
 <script>
-    const applyDialog = document.querySelector('#apply-dialog');
-    document.querySelector('#apply-button').addEventListener('click', () => applyDialog.showModal());
     const bookmarkButton = document.querySelector('#bookmark-button');
     bookmarkButton.addEventListener('click', () => {
         const selected = bookmarkButton.getAttribute('aria-pressed') === 'true';

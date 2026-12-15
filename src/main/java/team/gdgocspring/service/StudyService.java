@@ -3,15 +3,14 @@ package team.gdgocspring.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import team.gdgocspring.domain.Application;
-import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.User;
 import team.gdgocspring.dto.AddStudyRequest;
 import team.gdgocspring.dto.UpdateStudyRequest;
-import team.gdgocspring.repository.ApplicationRepository;
 import team.gdgocspring.repository.StudyRepository;
 import team.gdgocspring.repository.UserRepository;
+import team.gdgocspring.repository.StudyApplicationRepository;
+import team.gdgocspring.domain.ApplicationStatus;
 
 import java.util.List;
 
@@ -21,7 +20,7 @@ public class StudyService {
 
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
-    private final ApplicationRepository applicationRepository;
+    private final StudyApplicationRepository applicationRepository;
 
     @Transactional
     public Study save(AddStudyRequest request, String googleSubject) {
@@ -53,12 +52,18 @@ public class StudyService {
 
     @Transactional
     public void delete(long id, String googleSubject) {
-        Study study = findById(id);
+
+        Study study = studyRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "존재하지 않는 스터디입니다."));
 
         if (!study.getLeaderId().equals(googleSubject)) {
             throw new IllegalArgumentException(
                     "스터디 개설자만 삭제할 수 있습니다.");
         }
+
+        applicationRepository.deleteByStudy_Id(id);
 
         studyRepository.delete(study);
     }
@@ -93,23 +98,5 @@ public class StudyService {
         }
 
         return study;
-    }
-
-    // 내가 개설한 스터디 조회
-    @Transactional(readOnly = true)
-    public List<Study> findMyStudies(String leaderId) {
-        return studyRepository.findByLeaderId(leaderId);
-    }
-
-    // 스터디 신청 인원 조회
-    @Transactional(readOnly = true)
-    public long countApproved(Long studyId) {
-        return applicationRepository.countByStudyIdAndStatus(studyId, ApplicationStatus.APPROVED);
-    }
-
-    // 내 신청 내역 조회
-    @Transactional(readOnly = true)
-    public List<Application> findMyApplications(String userId) {
-        return applicationRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
 }
