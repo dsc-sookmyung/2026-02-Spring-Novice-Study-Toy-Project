@@ -45,6 +45,32 @@ public class StudyService {
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
     }
 
+    // 검색, 필터링 메서드
+    @Transactional(readOnly = true)
+    public List<Study> searchStudies(String keyword, String status) {
+        // 검색어 존재 여부
+        boolean hasKeyword = keyword != null && !keyword.isBlank();
+        // 모집 상태가 지정되어 있는지
+        boolean hasStatus = "open".equals(status) || "closed".equals(status);
+        // 모집 마감 상태인지
+        boolean isClosed = "closed".equals(status);
+
+        // 검색어 X + 모집 상태 지정 X
+        if (!hasKeyword && !hasStatus) {
+            return studies.findAll();
+        }
+        // 검색어 O + 모집 상태 지정 X
+        if (hasKeyword && !hasStatus) {
+            return studies.findByTitleContaining(keyword);
+        }
+        // 검색어 X + 모집 상태 지정 O
+        if (!hasKeyword && hasStatus) {
+            return studies.findByIsClosed(isClosed);
+        }
+        // 검색어 O + 모집 상태 지정 O
+        return studies.findByIsClosedAndTitleContaining(isClosed, keyword);
+    }
+
     // 수정 메서드
     @Transactional
     public void updateStudy(Integer studyId, String title, String description, int capacity, User currentUser) {

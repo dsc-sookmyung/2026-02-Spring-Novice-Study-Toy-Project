@@ -12,11 +12,70 @@
     <h1>마이페이지</h1>
     <section>
         <h2>내 신청 내역</h2>
-        <div class="table-wrap"><table><thead><tr><th scope="col">스터디</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead><tbody><tr><td colspan="4">신청 내역이 없습니다.</td></tr></tbody></table></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">스터디</th>
+                    <th scope="col">신청일</th>
+                    <th scope="col">상태</th>
+                    <th scope="col">관리</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:if="${#lists.isEmpty(applications)}">
+                    <td colspan="4">신청 내역이 없습니다.</td>
+                </tr>
+
+                <tr th:each="app : ${applications}">
+                    <td>
+                        <a th:href="@{/studies/{id}(id=${app.study.studyId})}" th:text="${app.study.title}">스터디 제목</a>
+                    </td>
+                    <td th:text="${#temporals.format(app.appliedAt, 'yyyy-MM-dd HH:mm')}">2026-01-01</td>
+                    <td th:text="${app.status.label}">대기</td>
+                    <td>
+                        <form th:if="${app.status.name() == 'PENDING'}"
+                              th:action="@{/applications/{id}/cancel(id=${app.applicationId})}"
+                              method="post"
+                              onsubmit="return confirm('참가 신청을 취소하시겠습니까?');">
+                            <input type="hidden" name="redirectUrl" value="/mypage">
+                            <button type="submit" class="button">신청 취소</button>
+                        </form>
+                        <span th:unless="${app.status.name() == 'PENDING'}">—</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </section>
     <section>
         <h2>내가 개설한 스터디</h2>
-        <div class="table-wrap"><table><thead><tr><th scope="col">스터디</th><th scope="col">모집 상태</th><th scope="col">현재 인원</th></tr></thead><tbody><tr><td colspan="3">개설한 스터디가 없습니다.</td></tr></tbody></table></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th scope="col">스터디</th>
+                    <th scope="col">모집 상태</th>
+                    <th scope="col">현재 인원</th>
+                </tr></thead>
+
+                <tbody>
+                <tr th:if="${#lists.isEmpty(ownedStudies)}">
+                    <td colspan="3">개설한 스터디가 없습니다.</td>
+                </tr>
+
+                <tr th:each="study : ${ownedStudies}">
+                    <td>
+                        <a th:href="@{/studies/{id}(id=${study.studyId})}" th:text="${study.title}">스터디 제목</a>
+                    </td>
+                    <td th:text="${study.closed ? '모집 마감' : '모집 중'}">모집 중</td>
+                    <td th:text="|${study.capacity}명|">5명</td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
     </section>
 </main>
 </body>
