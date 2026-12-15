@@ -3,10 +3,12 @@ package team.gdgocspring.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.User;
 import team.gdgocspring.dto.AddStudyRequest;
 import team.gdgocspring.dto.UpdateStudyRequest;
+import team.gdgocspring.repository.ApplicationRepository;
 import team.gdgocspring.repository.StudyRepository;
 import team.gdgocspring.repository.UserRepository;
 
@@ -18,6 +20,7 @@ public class StudyService {
 
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
+    private final ApplicationRepository applicationRepository;
 
     @Transactional
     public Study save(AddStudyRequest request, String googleSubject) {
@@ -95,5 +98,10 @@ public class StudyService {
     @Transactional(readOnly = true)
     public List<Study> findMyStudies(String leaderId) {
         return studyRepository.findByLeaderId(leaderId);
+    }
+
+    @Transactional(readOnly = true)
+    public long countApproved(Long studyId) {
+        return applicationRepository.countByStudyIdAndStatus(studyId, ApplicationStatus.APPROVED);
     }
 }

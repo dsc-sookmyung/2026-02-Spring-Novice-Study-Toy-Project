@@ -30,7 +30,7 @@
                           th:classappend="${study.close} ? 'closed' : 'approved'"
                           th:text="${study.close} ? '모집 마감' : '모집 중'"></span>
                 </td>
-                <td th:text="|${study.capacity}명|"></td>
+                <td th:text="${study.currentCount} + ' / ' + ${study.capacity} + '명'"></td>
             </tr>
             </tbody></table></div>
     </section>
