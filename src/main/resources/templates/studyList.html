@@ -29,7 +29,8 @@
         </select>
         <button type="submit">검색</button>
     </form>
-    <p class="panel" th:if="${#lists.isEmpty(studies)}">등록된 스터디가 없습니다.</p>
+    <p class="panel" th:if="${#lists.isEmpty(studies) and param.keyword == null}">등록된 스터디가 없습니다.</p>
+    <p class="panel" th:if="${#lists.isEmpty(studies) and param.keyword != null}">검색 결과가 없습니다.</p>
 
     <div class="study-list" th:unless="${#lists.isEmpty(studies)}">
         <div class="panel study-card" th:each="item : ${studies}">
