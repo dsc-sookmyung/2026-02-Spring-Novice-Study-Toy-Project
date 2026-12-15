@@ -1,0 +1,82 @@
+package team.gdgocspring.service;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import team.gdgocspring.domain.ApplicationStatus;
+import team.gdgocspring.domain.Study;
+import team.gdgocspring.domain.StudyApplication;
+import team.gdgocspring.domain.User;
+import team.gdgocspring.repository.StudyApplicationRepository;
+import team.gdgocspring.repository.StudyRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class StudyApplicationService {
+
+    private final StudyApplicationRepository applications;
+    private final StudyRepository studies;
+
+    public StudyApplicationService(StudyApplicationRepository applications, StudyRepository studies) {
+        this.applications = applications;
+        this.studies = studies;
+    }
+
+    // 1. 스터디 참가 신청
+    @Transactional
+    public StudyApplication apply(Integer studyId, User applicant) {
+        Study study = studies.findById(studyId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
+
+        // 규칙 1: 스터디장 본인 신청 불가
+        if (study.getOwner().getGoogleSubject().equals(applicant.getGoogleSubject())) {
+            throw new IllegalArgumentException("본인이 개설한 스터디에는 참가 신청할 수 없습니다.");
+        }
+
+        // 규칙 2: 모집 마감된 스터디 신청 불가
+        if (study.isClosed()) {
+            throw new IllegalStateException("모집이 마감된 스터디입니다.");
+        }
+
+        // 규칙 3: 이미 대기(PENDING) 또는 승인(APPROVED) 상태인 경우 중복 신청 불가
+        boolean alreadyApplied = applications.existsByStudyAndApplicantAndStatusIn(
+                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED)
+        );
+        if (alreadyApplied) {
+            throw new IllegalStateException("이미 참가 신청한 스터디입니다.");
+        }
+
+        StudyApplication application = new StudyApplication(study, applicant);
+        return applications.save(application);
+    }
+
+    // 2. 스터디 참가 신청 취소
+    @Transactional
+    public void cancel(Integer applicationId, User currentUser) {
+        StudyApplication application = applications.findById(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 신청 내역입니다."));
+
+        // 규칙 1: 신청자 본인 확인
+        if (!application.getApplicant().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("본인의 참가 신청만 취소할 수 있습니다.");
+        }
+
+        // 규칙 2: 대기(PENDING) 상태일 때만 취소 가능 (StudyApplication.cancel() 내부 검증)
+        application.cancel();
+    }
+
+    // 3. 본인의 참가 신청 내역 전체 조회 (마이페이지용)
+    @Transactional(readOnly = true)
+    public List<StudyApplication> getMyApplications(User applicant) {
+        return applications.findByApplicantOrderByAppliedAtDesc(applicant);
+    }
+
+    // 4. 특정 스터디에 대한 본인의 현재 유효 신청(PENDING/APPROVED) 조회 (상세페이지 버튼 분기용)
+    @Transactional(readOnly = true)
+    public Optional<StudyApplication> getActiveApplication(Study study, User applicant) {
+        return applications.findFirstByStudyAndApplicantAndStatusInOrderByAppliedAtDesc(
+                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED)
+        );
+    }
+}
