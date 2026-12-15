@@ -6,10 +6,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.dto.StudyListViewResponse;
 import team.gdgocspring.dto.StudyResponse;
 import team.gdgocspring.dto.StudyViewResponse;
+import team.gdgocspring.service.StudyApplicationService;
 import team.gdgocspring.service.StudyService;
 
 import java.util.List;
@@ -24,10 +26,16 @@ import java.security.Principal;
 public class StudyViewController {
     private final ObjectProvider<ClientRegistrationRepository> registrations;
     private final StudyService studyService;
+    private final StudyApplicationService applicationService;
 
-    public StudyViewController(ObjectProvider<ClientRegistrationRepository> registrations, StudyService studyService) {
+    public StudyViewController(
+            ObjectProvider<ClientRegistrationRepository> registrations,
+            StudyService studyService,
+            StudyApplicationService applicationService) {
+
         this.registrations = registrations;
-        this.studyService = studyService;;
+        this.studyService = studyService;
+        this.applicationService = applicationService;
     }
 
     @GetMapping({"/", "/studies"})
@@ -41,13 +49,27 @@ public class StudyViewController {
     }
 
     @GetMapping("/studies/{id}")
-    public String getStudy(@PathVariable Long id, Principal principal, Model model) {
+    public String getStudy(
+            @PathVariable Long id,
+            Principal principal,
+            Model model) {
+
         Study study = studyService.findById(id);
+
         model.addAttribute("study", new StudyViewResponse(study));
 
         boolean owner = principal != null
                 && study.getLeaderId().equals(principal.getName());
+
         model.addAttribute("owner", owner);
+
+        ApplicationStatus status = principal == null
+                ? null
+                : applicationService.getApplicationStatus(
+                id, principal.getName());
+
+        model.addAttribute("applicationStatus",
+                status == null ? null : status.name());
 
         return "studyDetail";
     }
@@ -70,13 +92,13 @@ public class StudyViewController {
     }
 
     @GetMapping("/mypage")
-    public String myPage() {
-        return "myPage";
-    }
+    public String myPage() { return "myPage"; }
 
     @GetMapping("/login")
     public String login(Model model) {
         model.addAttribute("googleEnabled", registrations.getIfAvailable() != null);
         return "login";
     }
+
+
 }
