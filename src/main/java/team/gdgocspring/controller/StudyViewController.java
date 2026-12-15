@@ -39,8 +39,11 @@ public class StudyViewController {
     }
 
     @GetMapping({"/", "/studies"})
-    public String getStudies(Model model) {
-        List<StudyListViewResponse> studies = studyService.findAll().stream()
+    public String getStudies(@RequestParam(required = false) String keyword,
+                             @RequestParam(required = false) String status,
+                             Model model) {
+
+        List<StudyListViewResponse> studies = studyService.search(keyword, status).stream()
                 .map(StudyListViewResponse::new)
                 .toList();
         model.addAttribute("studies", studies);
