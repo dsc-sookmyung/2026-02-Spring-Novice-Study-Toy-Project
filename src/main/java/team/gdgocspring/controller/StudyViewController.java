@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import team.gdgocspring.domain.Study;
+import team.gdgocspring.domain.StudyApplication;
 import team.gdgocspring.domain.User;
+import team.gdgocspring.service.StudyApplicationService;
 import team.gdgocspring.service.StudyService;
 import team.gdgocspring.service.UserService;
 
@@ -22,10 +24,13 @@ public class StudyViewController {
     private final ObjectProvider<ClientRegistrationRepository> registrations;
     private final StudyService studyService;
     private final UserService userService;
-    public StudyViewController(ObjectProvider<ClientRegistrationRepository> registrations, StudyService studyService, UserService userService) {
+    private final StudyApplicationService studyApplicationService;
+
+    public StudyViewController(ObjectProvider<ClientRegistrationRepository> registrations, StudyService studyService, UserService userService, StudyApplicationService studyApplicationService) {
         this.registrations = registrations;
         this.studyService = studyService;
         this.userService = userService;
+        this.studyApplicationService = studyApplicationService;
     }
 
     @GetMapping({"/", "/studies"})
@@ -40,9 +45,33 @@ public class StudyViewController {
         Study study = studyService.getStudy(id);
         boolean isOwner = account != null && study.getOwner().getGoogleSubject().equals(account.getSubject());
 
+        StudyApplication myApplication = null;
+        if (account != null && !isOwner) {
+            User currentUser = userService.getUser(account.getSubject());
+            myApplication = studyApplicationService.getActiveApplication(study, currentUser).orElse(null);
+        }
+
         model.addAttribute("study", study);
         model.addAttribute("isOwner", isOwner);//스터디장에게만 수정 삭제 버튼 보임
+        model.addAttribute("myApplication", myApplication);
         return "studyDetail";
+    }
+    //스터디 상세 페이지에서 참가 신청 처리
+    @PostMapping("/studies/{id}/apply")
+    public String applyStudy(@PathVariable Integer id,
+                             @AuthenticationPrincipal OidcUser account) {
+        User currentUser = userService.getUser(account.getSubject());
+        studyApplicationService.apply(id, currentUser);
+        return "redirect:/studies/" + id;
+    }
+    //신청 내역 취소 처리 후 원래 보던 페이지(마이페이지 또는 스터디 상세 페이지)로 리다이렉트
+    @PostMapping("/applications/{applicationId}/cancel")
+    public String cancelApplication(@PathVariable Integer applicationId,
+                                    @RequestParam(defaultValue = "/mypage") String redirectUrl,
+                                    @AuthenticationPrincipal OidcUser account) {
+        User currentUser = userService.getUser(account.getSubject());
+        studyApplicationService.cancel(applicationId, currentUser);
+        return "redirect:" + redirectUrl;
     }
 
     @GetMapping("/studies/new")
@@ -94,7 +123,15 @@ public class StudyViewController {
     }
 
     @GetMapping("/mypage")
-    public String myPage() {
+    public String myPage(@AuthenticationPrincipal OidcUser account, Model model) {
+        User currentUser = userService.getUser(account.getSubject());
+        List<StudyApplication> myApplications = studyApplicationService.getMyApplications(currentUser);
+        List<Study> ownedStudies = studyService.getAllStudies().stream()
+                .filter(study -> study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject()))
+                .toList();
+
+        model.addAttribute("applications", myApplications);
+        model.addAttribute("ownedStudies", ownedStudies);
         return "myPage";
     }
 

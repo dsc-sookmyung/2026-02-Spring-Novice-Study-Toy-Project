@@ -1,0 +1,66 @@
+package team.gdgocspring.domain;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "study_applications")
+public class StudyApplication {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "application_id")
+    private Integer applicationId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_id", nullable = false)
+    private Study study;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "applicant_id", nullable = false)
+    private User applicant;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ApplicationStatus status;
+
+    @Column(name = "applied_at", nullable = false)
+    private LocalDateTime appliedAt;
+
+    protected StudyApplication() {
+    }
+
+    public StudyApplication(Study study, User applicant) {
+        this.study = study;
+        this.applicant = applicant;
+        this.status = ApplicationStatus.PENDING;
+        this.appliedAt = LocalDateTime.now();
+    }
+
+    public void cancel() {
+        if (this.status != ApplicationStatus.PENDING) {
+            throw new IllegalStateException("대기 중인 신청만 취소할 수 있습니다.");
+        }
+        this.status = ApplicationStatus.CANCELED;
+    }
+
+    public Integer getApplicationId() {
+        return applicationId;
+    }
+
+    public Study getStudy() {
+        return study;
+    }
+
+    public User getApplicant() {
+        return applicant;
+    }
+
+    public ApplicationStatus getStatus() {
+        return status;
+    }
+
+    public LocalDateTime getAppliedAt() {
+        return appliedAt;
+    }
+}
