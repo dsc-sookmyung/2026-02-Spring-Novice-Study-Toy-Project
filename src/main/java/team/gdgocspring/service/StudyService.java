@@ -47,6 +47,28 @@ public class StudyService {
         return studyRepository.findAll();
     }
 
+    public List<Study> search(String keyword, String status) {
+        boolean hasKeyword = keyword != null && !keyword.isBlank();
+
+        Boolean close = null;
+        if ("open".equals(status)) {
+            close = false;
+        } else if ("closed".equals(status)) {
+            close = true;
+        }
+
+        if (hasKeyword && close != null) {
+            return studyRepository.findByTitleContainingAndClose(keyword.trim(), close);
+        }
+        if (hasKeyword) {
+            return studyRepository.findByTitleContaining(keyword.trim());
+        }
+        if (close != null ) {
+            return studyRepository.findByClose(close);
+        }
+        return studyRepository.findAll();
+    }
+
     // DB에 저장되어 있는 스터디 모집글의 ID를 이용하여 글을 조회하는 메서드
     public Study findById(long id) {
         return studyRepository.findById(id)

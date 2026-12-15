@@ -40,8 +40,11 @@ public class StudyViewController {
     }
 
     @GetMapping({"/", "/studies"})
-    public String getStudies(Model model) {
-        List<StudyListViewResponse> studies = studyService.findAll().stream()
+    public String getStudies(@RequestParam(required = false) String keyword,
+                             @RequestParam(required = false) String status,
+                             Model model) {
+
+        List<StudyListViewResponse> studies = studyService.search(keyword, status).stream()
                 .map(study -> new StudyListViewResponse(study, applicationService.getCurrentCount(study.getId())))
                 .toList();
         model.addAttribute("studies", studies);
@@ -112,4 +115,6 @@ public class StudyViewController {
         model.addAttribute("googleEnabled", registrations.getIfAvailable() != null);
         return "login";
     }
+
+
 }
