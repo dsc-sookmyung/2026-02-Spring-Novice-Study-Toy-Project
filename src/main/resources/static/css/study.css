@@ -40,6 +40,7 @@ nav button:hover { text-decoration: underline; }
 .closed { background: #e6e8eb; color: #293343; }
 .pending { background: #fff1c7; color: #725400; }
 .rejected { background: #ffdfdc; color: #9c1612; }
+.canceled {bacground: #e6e8eb; color: #293343}
 .detail { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; align-items: start; }
 .total { font-size: 1.55rem; }
 .link { display: inline-block; color: var(--blue); }

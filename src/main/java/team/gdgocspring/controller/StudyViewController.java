@@ -7,6 +7,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import team.gdgocspring.domain.Study;
+import team.gdgocspring.dto.MyApplicationResponse;
 import team.gdgocspring.dto.StudyListViewResponse;
 import team.gdgocspring.dto.StudyResponse;
 import team.gdgocspring.dto.StudyViewResponse;
@@ -77,6 +78,11 @@ public class StudyViewController {
                 .map(study -> new StudyListViewResponse(study, studyService.countApproved(study.getId())))
                 .toList();
         model.addAttribute("mystudies", studies);
+
+        List<MyApplicationResponse> applications = studyService.findMyApplications(principal.getName()).stream()
+                .map(application -> new MyApplicationResponse(application, studyService.findById(application.getStudyId()).getTitle()))
+                .toList();
+        model.addAttribute("myapplications", applications);
 
         return "myPage";
     }

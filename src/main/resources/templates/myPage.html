@@ -12,7 +12,23 @@
     <h1>마이페이지</h1>
     <section>
         <h2>내 신청 내역</h2>
-        <div class="table-wrap"><table><thead><tr><th scope="col">스터디</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead><tbody><tr><td colspan="4">신청 내역이 없습니다.</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th scope="col">스터디</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead>
+            <tbody>
+            <!--신청한 스터디가 없을 때-->
+            <tr th:if="${#lists.isEmpty(myapplications)}">
+                <td colspan="4">신청 내역이 없습니다.</td>
+            </tr>
+            <!--신청한 스터디가 있을 때-->
+            <tr th:each="application : ${myapplications}">
+                <td th:text="${application.title}">스터디 이름</td>
+                <td th:text="${#temporals.format(application.createdAt, 'yyyy-MM-dd')}"></td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${applications.status.name().toLowerCase()}"
+                          th:text="${application.status.label}"></span>
+                </td>
+            </tr>
+            </tbody></table></div>
     </section>
     <section>
         <h2>내가 개설한 스터디</h2>
@@ -23,7 +39,7 @@
                 <td colspan="3">개설한 스터디가 없습니다.</td>
             </tr>
             <!--개설한 스터디가 있을 때-->
-            <tr th:each= "study : ${mystudies}">
+            <tr th:each="study : ${mystudies}">
                 <td th:text="${study.title}">스터디 이름</td>
                 <td>
                     <span class="badge"

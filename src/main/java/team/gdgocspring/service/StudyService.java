@@ -3,6 +3,7 @@ package team.gdgocspring.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import team.gdgocspring.domain.Application;
 import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.User;
@@ -100,8 +101,15 @@ public class StudyService {
         return studyRepository.findByLeaderId(leaderId);
     }
 
+    // 스터디 신청 인원 조회
     @Transactional(readOnly = true)
     public long countApproved(Long studyId) {
         return applicationRepository.countByStudyIdAndStatus(studyId, ApplicationStatus.APPROVED);
+    }
+
+    // 내 신청 내역 조회
+    @Transactional(readOnly = true)
+    public List<Application> findMyApplications(String userId) {
+        return applicationRepository.findByUserIdOrderByCreatedAtDesc(userId);
     }
 }
