@@ -9,6 +9,8 @@ import team.gdgocspring.dto.AddStudyRequest;
 import team.gdgocspring.dto.UpdateStudyRequest;
 import team.gdgocspring.repository.StudyRepository;
 import team.gdgocspring.repository.UserRepository;
+import team.gdgocspring.repository.StudyApplicationRepository;
+import team.gdgocspring.domain.ApplicationStatus;
 
 import java.util.List;
 
@@ -18,6 +20,7 @@ public class StudyService {
 
     private final StudyRepository studyRepository;
     private final UserRepository userRepository;
+    private final StudyApplicationRepository applicationRepository;
 
     @Transactional
     public Study save(AddStudyRequest request, String googleSubject) {
@@ -71,12 +74,18 @@ public class StudyService {
 
     @Transactional
     public void delete(long id, String googleSubject) {
-        Study study = findById(id);
+
+        Study study = studyRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "존재하지 않는 스터디입니다."));
 
         if (!study.getLeaderId().equals(googleSubject)) {
             throw new IllegalArgumentException(
                     "스터디 개설자만 삭제할 수 있습니다.");
         }
+
+        applicationRepository.deleteByStudy_Id(id);
 
         studyRepository.delete(study);
     }
