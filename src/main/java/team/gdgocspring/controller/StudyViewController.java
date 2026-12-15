@@ -42,7 +42,7 @@ public class StudyViewController {
     @GetMapping({"/", "/studies"})
     public String getStudies(Model model) {
         List<StudyListViewResponse> studies = studyService.findAll().stream()
-                .map(study -> new StudyListViewResponse(study, studyService.countApproved(study.getId())))
+                .map(study -> new StudyListViewResponse(study, applicationService.getCurrentCount(study.getId())))
                 .toList();
         model.addAttribute("studies", studies);
 
@@ -64,7 +64,7 @@ public class StudyViewController {
 
         model.addAttribute("owner", owner);
 
-        model.addAttribute("currentCount", studyService.countApproved(id));
+        model.addAttribute("currentCount", applicationService.getCurrentCount(id));
 
         ApplicationStatus status = principal == null
                 ? null
@@ -97,13 +97,11 @@ public class StudyViewController {
     @GetMapping("/mypage")
     public String myPage(Model model, Principal principal) {
         List<StudyListViewResponse> studies = studyService.findMyStudies(principal.getName()).stream()
-                .map(study -> new StudyListViewResponse(study, studyService.countApproved(study.getId())))
+                .map(study -> new StudyListViewResponse(study, applicationService.getCurrentCount(study.getId())))
                 .toList();
         model.addAttribute("mystudies", studies);
 
-        List<MyApplicationResponse> applications = studyService.findMyApplications(principal.getName()).stream()
-                .map(application -> new MyApplicationResponse(application, studyService.findById(application.getStudyId()).getTitle()))
-                .toList();
+        List<MyApplicationResponse> applications = studyService.findMyApplications(principal.getName());
         model.addAttribute("myapplications", applications);
 
         return "myPage";

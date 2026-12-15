@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.StudyApplication;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface StudyApplicationRepository
@@ -17,4 +18,6 @@ public interface StudyApplicationRepository
             Long studyId, ApplicationStatus status);
 
     void deleteByStudy_Id(Long studyId);
+
+    List<StudyApplication> findByUser_GoogleSubjectOrderByCreatedAtDesc(String googleSubject);
 }

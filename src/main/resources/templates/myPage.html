@@ -19,14 +19,15 @@
                 <td colspan="4">신청 내역이 없습니다.</td>
             </tr>
             <!--신청한 스터디가 있을 때-->
-            <tr th:each="application : ${myapplications}">
-                <td th:text="${application.title}">스터디 이름</td>
-                <td th:text="${#temporals.format(application.createdAt, 'yyyy-MM-dd')}"></td>
+            <tr th:each="app : ${myapplications}">
+                <td th:text="${app.title}">스터디 이름</td>
+                <td th:text="${#temporals.format(app.createdAt, 'yyyy-MM-dd')}"></td>
                 <td>
                     <span class="badge"
-                          th:classappend="${applications.status.name().toLowerCase()}"
-                          th:text="${application.status.label}"></span>
+                          th:classappend="${app.status.name().toLowerCase()}"
+                          th:text="${app.status.label}"></span>
                 </td>
+                <td>-</td>
             </tr>
             </tbody></table></div>
     </section>
