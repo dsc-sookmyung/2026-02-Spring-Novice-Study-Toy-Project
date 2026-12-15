@@ -1,5 +1,6 @@
 package team.gdgocspring.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
@@ -11,6 +12,7 @@ import java.util.Optional;
 
 public interface StudyApplicationRepository extends JpaRepository<StudyApplication, Integer> {
 
+
     // 중복 신청 방지용 (특정 상태 제외 또는 특정 상태 존재 여부 확인)
     boolean existsByStudyAndApplicantAndStatusIn(Study study, User applicant, List<ApplicationStatus> statuses);
 
@@ -18,10 +20,12 @@ public interface StudyApplicationRepository extends JpaRepository<StudyApplicati
     Optional<StudyApplication> findFirstByStudyAndApplicantAndStatusInOrderByAppliedAtDesc(
             Study study, User applicant, List<ApplicationStatus> statuses
     );
-
     // 마이페이지: 본인의 전체 참가 신청 내역 조회 (최신순)
+    @EntityGraph(attributePaths = {"study"})
     List<StudyApplication> findByApplicantOrderByAppliedAtDesc(User applicant);
 
     // 현재 승인된 인원 수 계산 (정원 마감 체크 및 마이페이지 표시용)
     int countByStudyAndStatus(Study study, ApplicationStatus status);
+
+
 }
