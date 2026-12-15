@@ -49,6 +49,8 @@ public class StudyViewController {
                 && study.getLeaderId().equals(principal.getName());
         model.addAttribute("owner", owner);
 
+        model.addAttribute("currentCount", studyService.countApproved(id));
+
         return "studyDetail";
     }
 
