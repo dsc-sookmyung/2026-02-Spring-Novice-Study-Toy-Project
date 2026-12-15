@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
+import team.gdgocspring.dto.MyApplicationResponse;
 import team.gdgocspring.dto.StudyListViewResponse;
 import team.gdgocspring.dto.StudyResponse;
 import team.gdgocspring.dto.StudyViewResponse;
@@ -44,7 +45,7 @@ public class StudyViewController {
                              Model model) {
 
         List<StudyListViewResponse> studies = studyService.search(keyword, status).stream()
-                .map(StudyListViewResponse::new)
+                .map(study -> new StudyListViewResponse(study, applicationService.getCurrentCount(study.getId())))
                 .toList();
         model.addAttribute("studies", studies);
 
@@ -65,6 +66,8 @@ public class StudyViewController {
                 && study.getLeaderId().equals(principal.getName());
 
         model.addAttribute("owner", owner);
+
+        model.addAttribute("currentCount", applicationService.getCurrentCount(id));
 
         ApplicationStatus status = principal == null
                 ? null
@@ -95,7 +98,17 @@ public class StudyViewController {
     }
 
     @GetMapping("/mypage")
-    public String myPage() { return "myPage"; }
+    public String myPage(Model model, Principal principal) {
+        List<StudyListViewResponse> studies = studyService.findMyStudies(principal.getName()).stream()
+                .map(study -> new StudyListViewResponse(study, applicationService.getCurrentCount(study.getId())))
+                .toList();
+        model.addAttribute("mystudies", studies);
+
+        List<MyApplicationResponse> applications = studyService.findMyApplications(principal.getName());
+        model.addAttribute("myapplications", applications);
+
+        return "myPage";
+    }
 
     @GetMapping("/login")
     public String login(Model model) {

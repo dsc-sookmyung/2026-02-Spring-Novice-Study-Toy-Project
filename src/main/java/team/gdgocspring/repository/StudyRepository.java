@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.List;
 
 public interface StudyRepository extends JpaRepository<Study, Long> {
+    List<Study> findByLeaderId(String leaderId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from Study s where s.id = :id")
@@ -21,3 +22,4 @@ public interface StudyRepository extends JpaRepository<Study, Long> {
     List<Study> findByClose(boolean close);
 
     List<Study> findByTitleContainingAndClose(String title, boolean close);
+}

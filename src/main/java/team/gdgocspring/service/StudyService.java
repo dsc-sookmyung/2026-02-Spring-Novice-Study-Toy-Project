@@ -1,17 +1,18 @@
 package team.gdgocspring.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import team.gdgocspring.domain.Study;
+import team.gdgocspring.domain.StudyApplication;
 import team.gdgocspring.domain.User;
 import team.gdgocspring.dto.AddStudyRequest;
+import team.gdgocspring.dto.MyApplicationResponse;
 import team.gdgocspring.dto.UpdateStudyRequest;
 import team.gdgocspring.repository.StudyRepository;
 import team.gdgocspring.repository.UserRepository;
 import team.gdgocspring.repository.StudyApplicationRepository;
-import team.gdgocspring.domain.ApplicationStatus;
-
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -42,7 +43,9 @@ public class StudyService {
 
     // DB에 저장되어 있는 스터디 모집글을 모두 가져오는 메서드
     // study 테이블에 저장된 모든 테이블 조회
-    public List<Study> findAll() {return studyRepository.findAll();}
+    public List<Study> findAll() {
+        return studyRepository.findAll();
+    }
 
     public List<Study> search(String keyword, String status) {
         boolean hasKeyword = keyword != null && !keyword.isBlank();
@@ -120,5 +123,19 @@ public class StudyService {
         }
 
         return study;
+    }
+
+    // 내가 개설한 스터디 조회
+    @Transactional(readOnly = true)
+    public List<Study> findMyStudies(String leaderId) {
+        return studyRepository.findByLeaderId(leaderId);
+    }
+
+    // 내 신청 내역 조회
+    @Transactional(readOnly = true)
+    public List<MyApplicationResponse> findMyApplications(String googleSubject) {
+        return applicationRepository.findByUser_GoogleSubjectOrderByCreatedAtDesc(googleSubject).stream()
+                .map(MyApplicationResponse::new)
+                .toList();
     }
 }

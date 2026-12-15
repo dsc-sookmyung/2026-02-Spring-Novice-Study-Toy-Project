@@ -11,14 +11,14 @@ public class StudyListViewResponse {
     private final String description;
     private final Integer capacity;
     private final Boolean close;
-    private final Integer currentCount;
+    private final long currentCount;
 
-    public StudyListViewResponse(Study study) {
+    public StudyListViewResponse(Study study, long currentCount) {
         this.id = study.getId();
         this.title = study.getTitle();
         this.description = study.getDescription();
         this.capacity = study.getCapacity();
         this.close = study.isClose();
-        this.currentCount = 1;
+        this.currentCount = currentCount;
     }
 }
