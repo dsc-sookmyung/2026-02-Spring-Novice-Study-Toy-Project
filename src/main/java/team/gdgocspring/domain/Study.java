@@ -83,4 +83,22 @@ public class Study {
         this.description = description;
         this.capacity = capacity;
     }
+    //모집 (수동)마감
+    public void close() {
+        this.isClosed = true;
+    }
+    //모집 마감된 스터디 재오픈
+    public void reopen(int currentParticipantCount) {
+        if (currentParticipantCount >= this.capacity) {
+            throw new IllegalStateException("현재 참여 인원이 정원에 도달하여 모집을 재오픈할 수 없습니다. 정원을 먼저 늘려주세요.");
+        }
+        this.isClosed = false;
+    }
+    //자동 마감
+    public void syncClosedStatus(int currentParticipantCount) {
+        if (currentParticipantCount >= this.capacity) {
+            this.isClosed = true;
+        }
+    }
+
 }

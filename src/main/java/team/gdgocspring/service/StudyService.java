@@ -2,8 +2,10 @@ package team.gdgocspring.service;
 
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
+import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.User;
+import team.gdgocspring.repository.StudyApplicationRepository;
 import team.gdgocspring.repository.StudyRepository;
 
 import java.util.List;
@@ -11,8 +13,18 @@ import java.util.List;
 @Service
 public class StudyService {
     private final StudyRepository studies;
-    public StudyService(StudyRepository studies) {
+    private final StudyApplicationRepository applications;
+
+    public StudyService(StudyRepository studies, StudyApplicationRepository applications) {
         this.studies = studies;
+        this.applications = applications;
+    }
+
+    // 현재 참여 인원 계산 (스터디장 1명 + 승인된 신청자 수)
+    @Transactional(readOnly = true)
+    public int getCurrentParticipantCount(Study study) {
+        int approvedCount = applications.countByStudyAndStatus(study, ApplicationStatus.APPROVED);
+        return 1 + approvedCount;
     }
 
     // 등록 메서드
@@ -81,9 +93,35 @@ public class StudyService {
             throw new IllegalArgumentException("스터디장만 수정할 수 있습니다.");
         }
 
-        // 2. 모집 정원 검증 (현재 참여 인원: 스터디장 본인 1명 기준)
-        int currentParticipantCount = 1;
+        // 2. 모집 정원 검증
+        int currentParticipantCount = getCurrentParticipantCount(study);
         study.update(title, description, capacity, currentParticipantCount);
+        study.syncClosedStatus(currentParticipantCount);
+    }
+
+    // 모집 마감 메서드
+    @Transactional
+    public void closeStudy(Integer studyId, User currentUser) {
+        Study study = getStudy(studyId);
+
+        if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("스터디장만 모집을 마감할 수 있습니다.");
+        }
+
+        study.close();
+    }
+
+    // 모집 재오픈 메서드
+    @Transactional
+    public void reopenStudy(Integer studyId, User currentUser) {
+        Study study = getStudy(studyId);
+
+        if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("스터디장만 모집을 재오픈할 수 있습니다.");
+        }
+
+        int currentParticipantCount = getCurrentParticipantCount(study);
+        study.reopen(currentParticipantCount);
     }
 
     // 삭제 메서드
