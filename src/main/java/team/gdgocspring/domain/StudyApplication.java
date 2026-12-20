@@ -65,4 +65,24 @@ public class StudyApplication {
         this.status = ApplicationStatus.PENDING;
         this.createdAt = LocalDateTime.now();
     }
+
+    public void approve() {
+
+        if (this.status != ApplicationStatus.PENDING) {
+            throw new IllegalStateException(
+                    "대기 중인 신청만 승인할 수 있습니다.");
+        }
+
+        this.status = ApplicationStatus.APPROVED;
+    }
+
+    public void reject() {
+
+        if (this.status != ApplicationStatus.PENDING) {
+            throw new IllegalStateException(
+                    "대기 중인 신청만 거절할 수 있습니다.");
+        }
+
+        this.status = ApplicationStatus.REJECTED;
+    }
 }
