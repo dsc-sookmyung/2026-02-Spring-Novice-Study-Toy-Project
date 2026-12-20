@@ -1,4 +1,3 @@
-
 package team.gdgocspring.service;
 
 import team.gdgocspring.domain.Study;
@@ -28,6 +27,11 @@ public class StudyService {
     @Transactional
     public Study save(AddStudyRequest request, OidcUser account) {
 
+        if (request.getCapacity() < 1) {
+            throw new IllegalArgumentException(
+                    "모집 정원은 1명 이상이어야 합니다.");
+        }
+
         String leaderId = account.getSubject();
 
         User leader = userRepository.findById(leaderId)
@@ -41,6 +45,11 @@ public class StudyService {
                 });
 
         Study study = request.toEntity(leader);
+
+        // 스터디장만으로 정원이 충족되는 경우
+        if (study.getCapacity() == 1) {
+            study.closeRecruitment();
+        }
 
         return studyRepository.save(study);
     }

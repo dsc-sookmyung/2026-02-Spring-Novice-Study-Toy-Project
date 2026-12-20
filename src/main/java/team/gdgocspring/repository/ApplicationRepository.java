@@ -38,4 +38,10 @@ public interface ApplicationRepository
             @Param("userId") String userId,
             @Param("status") ApplicationStatus status
     );
+
+    // 수인: 승인된 신청자 수 조회
+    long countByStudyIdAndStatus(
+            Long studyId,
+            ApplicationStatus status
+    );
 }
