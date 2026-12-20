@@ -1,11 +1,13 @@
 package team.gdgocspring.controller;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ResponseStatusException;
 import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.dto.MyApplicationResponse;
@@ -92,11 +94,27 @@ public class StudyViewController {
         return "studyForm";
     }
 
-    @GetMapping("/studies/1/applicants")
-    public String applicants() {
+    @GetMapping("/studies/{id}/applicants")
+    public String applicants(
+            @PathVariable("id") Long id,
+            Principal principal,
+            Model model) {
+
+        try {
+            model.addAttribute(
+                    "applicants",
+                    applicationService.getApplicants(
+                            id, principal.getName()));
+
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, e.getMessage(), e);
+        }
+
+        model.addAttribute("studyId", id);
+
         return "applicants";
     }
-
     @GetMapping("/mypage")
     public String myPage(Model model, Principal principal) {
         List<StudyListViewResponse> studies = studyService.findMyStudies(principal.getName()).stream()
