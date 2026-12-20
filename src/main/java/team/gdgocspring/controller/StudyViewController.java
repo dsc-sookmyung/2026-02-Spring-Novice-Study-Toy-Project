@@ -104,7 +104,7 @@ public class StudyViewController {
             model.addAttribute(
                     "applicants",
                     applicationService.getApplicants(
-                            id, principal.getName()));
+                            id, principal.getName(),null));
 
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(

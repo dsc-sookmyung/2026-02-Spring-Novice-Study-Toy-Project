@@ -141,15 +141,22 @@ public class StudyApplicationService {
     // 스터디별 참가 신청자 목록 조회
     @Transactional(readOnly = true)
     public List<ApplicantResponse> getApplicants(
-            Long studyId, String googleSubject) {
+            Long studyId, String googleSubject, ApplicationStatus status) {
 
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
 
         validateLeader(study, googleSubject);
 
-        return applicationRepository
-                .findAllByStudy_IdOrderByCreatedAtAsc(studyId)
+        List<StudyApplication> applications;
+
+        if (status == null) {
+            applications = applicationRepository.findAllByStudy_IdOrderByCreatedAtAsc(studyId);
+        } else {
+            applications = applicationRepository.findAllByStudy_IdAndStatusOrderByCreatedAtAsc(studyId, status);
+        }
+
+        return applications
                 .stream()
                 .map(ApplicantResponse::new)
                 .toList();
