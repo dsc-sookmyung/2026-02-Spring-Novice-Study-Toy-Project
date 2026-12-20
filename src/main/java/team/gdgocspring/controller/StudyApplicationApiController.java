@@ -68,6 +68,18 @@ public class StudyApplicationApiController {
         return ResponseEntity.ok(applicants);
     }
 
+    // 스터디별 참여자 목록 조회
+    @GetMapping("/api/studies/{studyId}/participants")
+    public ResponseEntity<List<ApplicantResponse>> getParticipants(
+            @PathVariable("studyId") Long studyId,
+            Principal principal ) {
+        List<ApplicantResponse> participants =
+                applicationService.getParticipants(
+                        studyId, principal.getName());
+
+        return ResponseEntity.ok(participants);
+    }
+
     // 참가 신청 승인
     @PatchMapping(
             "/api/studies/{studyId}/applications/{applicationId}/approve")

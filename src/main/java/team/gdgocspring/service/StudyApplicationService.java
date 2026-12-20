@@ -162,6 +162,26 @@ public class StudyApplicationService {
                 .toList();
     }
 
+    // 스터디별 최종 참여자 목록 조회
+    @Transactional(readOnly = true)
+    public List<ApplicantResponse> getParticipants(
+            Long studyId, String googleSubject) {
+        Study study = studyRepository.findById(studyId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
+
+        validateLeader(study, googleSubject);
+
+        if (!study.isClose()) {
+            throw new IllegalStateException("아직 모집이 완료되지 않았습니다. 모집 완료 후 최종 참여자가 확정됩니다.");
+        }
+
+        return applicationRepository
+            .findAllByStudy_IdAndStatusOrderByCreatedAtAsc(studyId, ApplicationStatus.APPROVED)
+                .stream()
+                .map(ApplicantResponse::new)
+                .toList();
+    }
+
     // 특정 스터디의 특정 신청 내역 조회
     private StudyApplication findApplication(
             Long studyId, Long applicationId) {
