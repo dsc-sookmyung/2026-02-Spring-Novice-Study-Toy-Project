@@ -32,18 +32,19 @@ public class StudyViewController {
         this.userService = userService;
         this.studyApplicationService = studyApplicationService;
     }
-
+    //스터디 목록 조회
     @GetMapping({"/", "/studies"})
     public String list(Model model, @RequestParam(required = false) String keyword, @RequestParam(required = false) String status) {
         List<Study> studyList = studyService.searchStudies(keyword, status);
         model.addAttribute("studies", studyList);
         return "studyList";
     }
-
+    //스터디 상세 조회
     @GetMapping("/studies/{id}")
     public String detail(@PathVariable Integer id, @AuthenticationPrincipal OidcUser account, Model model) {
         Study study = studyService.getStudy(id);
         boolean isOwner = account != null && study.getOwner().getGoogleSubject().equals(account.getSubject());
+        int currentParticipantCount = studyService.getCurrentParticipantCount(study);
 
         StudyApplication myApplication = null;
         if (account != null && !isOwner) {
@@ -53,9 +54,29 @@ public class StudyViewController {
 
         model.addAttribute("study", study);
         model.addAttribute("isOwner", isOwner);//스터디장에게만 수정 삭제 버튼 보임
+        model.addAttribute("currentParticipantCount", currentParticipantCount);
         model.addAttribute("myApplication", myApplication);
         return "studyDetail";
     }
+
+    // 모집 마감 처리
+    @PostMapping("/studies/{id}/close")
+    public String closeStudy(@PathVariable Integer id,
+                             @AuthenticationPrincipal OidcUser account) {
+        User currentUser = userService.getUser(account.getSubject());
+        studyService.closeStudy(id, currentUser);
+        return "redirect:/studies/" + id;
+    }
+
+    // 모집 재오픈 처리
+    @PostMapping("/studies/{id}/reopen")
+    public String reopenStudy(@PathVariable Integer id,
+                              @AuthenticationPrincipal OidcUser account) {
+        User currentUser = userService.getUser(account.getSubject());
+        studyService.reopenStudy(id, currentUser);
+        return "redirect:/studies/" + id;
+    }
+
     //스터디 상세 페이지에서 참가 신청 처리
     @PostMapping("/studies/{id}/apply")
     public String applyStudy(@PathVariable Integer id,
