@@ -192,6 +192,10 @@ public class StudyApplicationService {
         }
 
         application.approve();
+
+        if (currentCount + 1 == study.getCapacity()) {
+            study.updateClose(true);
+        }
     }
 
     // 참가 신청 거절
