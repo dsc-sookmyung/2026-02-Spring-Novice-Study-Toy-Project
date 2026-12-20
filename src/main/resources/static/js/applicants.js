@@ -49,42 +49,28 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
     });
 }));
 
-const approveButtons =
-    document.querySelectorAll('.approve-button');
+document.getElementById('applicant-list').addEventListener('click', async (event) => {
 
-const rejectButtons =
-    document.querySelectorAll('.reject-button');
-
-// 참가 신청 승인
-approveButtons.forEach(button => {
-
-    button.addEventListener('click', async () => {
-
+    // 참가 신청 승인
+    const approveButton = event.target.closest('.approve-button');
+    if (approveButton) {
         if (!confirm('해당 신청자를 승인하시겠습니까?')) {
             return;
         }
-
-        await processApplication(
-            button,
-            '참가 신청을 승인했습니다.'
-        );
-    });
-});
-
-// 참가 신청 거절
-rejectButtons.forEach(button => {
-
-    button.addEventListener('click', async () => {
-
+        await processApplication(approveButton, '참가 신청을 승인했습니다.');
+        return;
+    }
+    // 참가 신청 거절
+    const rejectedButton = event.target.closest('.reject-button');
+    if (rejectedButton) {
         if (!confirm('해당 신청자를 거절하시겠습니까?')) {
             return;
         }
+        await processApplication(rejectedButton, '참가 신청을 거절했습니다.');
+        return;
+    }
 
-        await processApplication(
-            button,
-            '참가 신청을 거절했습니다.'
-        );
-    });
+
 });
 
 async function processApplication(button, successMessage) {
