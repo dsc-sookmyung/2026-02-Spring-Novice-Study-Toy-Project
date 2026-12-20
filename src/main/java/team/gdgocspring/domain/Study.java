@@ -60,4 +60,8 @@ public class Study {
         this.capacity = capacity;
     }
 
+    public void updateClose(boolean close) {
+        this.close = close;
+    }
+
 }
