@@ -1,3 +1,54 @@
+const filters = document.querySelectorAll('.tabs button');
+const studyId = document.querySelector('.tabs').dataset.studyId;
+const statusLabels = {
+    PENDING: '대기',
+    APPROVED: '승인',
+    REJECTED: '거절'
+};
+filters.forEach(filter => filter.addEventListener('click', async () => {
+    filters.forEach(button => {
+        const selected = button === filter;
+        button.classList.toggle('primary', selected);
+        button.setAttribute('aria-pressed', selected);
+    });
+    const status = filter.dataset.status;
+    let url = `/api/studies/${studyId}/applications`;
+    if(status) {
+        url += `?status=${status}`;
+    }
+
+    const response = await fetch(url);
+    const applicants = await response.json();
+
+    const tbody = document.getElementById('applicant-list');
+    tbody.innerHTML = '';
+    if (applicants.length === 0) {
+        tbody.innerHTML = `
+        <tr>
+            <td colspan="5">해당하는 신청자가 없습니다.</td>
+        </tr>
+    `;
+        return;
+    }
+    applicants.forEach((applicant, index) => {
+        tbody.innerHTML += `
+        <tr>
+            <td>${index + 1}</td>
+            <td>${applicant.name}</td>
+            <td>${applicant.createdAt.replace('T', ' ').slice(0, 16)}</td>
+            <td><span class="badge">${statusLabels[applicant.status]}</span></td>
+            <td>${applicant.status === 'PENDING' 
+            ? `<button type="button" class="primary approve-button"
+                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
+               <button type="button" class="button reject-button"
+                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
+            : '-'}
+            </td>
+        </tr>
+    `;
+    });
+}));
+
 const approveButtons =
     document.querySelectorAll('.approve-button');
 

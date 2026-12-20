@@ -13,7 +13,13 @@
 <main class="">
     <a class="link" th:href="@{/studies/{id}(id=${studyId})}">‹ 스터디 상세</a>
     <h1>신청자 관리</h1>
-    <div class="tabs"><button type="button" class="primary" aria-pressed="true">전체</button> <button type="button" aria-pressed="false">대기</button> <button type="button" aria-pressed="false">승인</button> <button type="button" aria-pressed="false">거절</button> <button type="button" aria-pressed="false">최종 참여자</button></div>
+    <div class="tabs" th:data-study-id="${studyId}">
+        <button type="button" class="primary" aria-pressed="true" data-status="">전체</button>
+        <button type="button" aria-pressed="false" data-status="PENDING">대기</button>
+        <button type="button" aria-pressed="false" data-status="APPROVED">승인</button>
+        <button type="button" aria-pressed="false" data-status="REJECTED">거절</button>
+        <button type="button" aria-pressed="false">최종 참여자</button>
+    </div>
     <div class="table-wrap">
         <table>
             <thead>
@@ -26,7 +32,7 @@
             </tr>
             </thead>
 
-            <tbody>
+            <tbody id="applicant-list">
             <!-- 신청자가 없는 경우 -->
             <tr th:if="${#lists.isEmpty(applicants)}">
                 <td colspan="5">
@@ -84,16 +90,6 @@
         </table>
     </div>
 </main>
-<script>
-    const filters = document.querySelectorAll('.tabs button');
-    filters.forEach(filter => filter.addEventListener('click', () => {
-        filters.forEach(button => {
-            const selected = button === filter;
-            button.classList.toggle('primary', selected);
-            button.setAttribute('aria-pressed', selected);
-        });
-    }));
-</script>
 <script th:src="@{/js/applicants.js}"></script>
 </body>
 </html>
