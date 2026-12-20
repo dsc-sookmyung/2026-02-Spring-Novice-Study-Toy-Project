@@ -12,12 +12,28 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
         button.setAttribute('aria-pressed', selected);
     });
     const status = filter.dataset.status;
-    let url = `/api/studies/${studyId}/applications`;
-    if(status) {
-        url += `?status=${status}`;
+
+    let url;
+    if (filter.dataset.final) {
+        url = `/api/studies/${studyId}/participants`;
+    } else {
+        url = `/api/studies/${studyId}/applications`;
+        if(status) {
+            url += `?status=${status}`;
+        }
     }
 
     const response = await fetch(url);
+    if (!response.ok) {
+        const message = await response.text();
+        const tbody = document.getElementById('applicant-list');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5">${message}</td>
+            </tr>
+        `;
+        return;
+    }
     const applicants = await response.json();
 
     const tbody = document.getElementById('applicant-list');
