@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -63,8 +62,11 @@
             <p th:text="${study.content}">스터디 소개</p>
 
             <p>
-                모집 정원:
-                <span th:text="${study.capacity}">0</span>명
+                모집 현황:
+                <span th:text="|${participantCounts[study.id]} / ${study.capacity}명|">
+                    0 / 0명
+                </span>
+                (스터디장 포함)
             </p>
 
             <p>

@@ -44,4 +44,14 @@ public interface ApplicationRepository
             Long studyId,
             ApplicationStatus status
     );
+
+    // 수인: 최종 참여자 조회
+    @Query("SELECT a FROM Application a JOIN FETCH a.user " +
+            "WHERE a.study.id = :studyId " +
+            "AND a.status = :status " +
+            "ORDER BY a.createdAt ASC")
+    List<Application> findParticipants(
+            @Param("studyId") Long studyId,
+            @Param("status") ApplicationStatus status
+    );
 }
