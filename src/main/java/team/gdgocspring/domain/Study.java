@@ -87,6 +87,11 @@ public class Study {
         this.recruitmentStatus = recruitmentStatus;
     }
 
+    // 모집 마감
+    public void closeRecruitment() {
+        this.recruitmentStatus = "CLOSED";
+    }
+
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();

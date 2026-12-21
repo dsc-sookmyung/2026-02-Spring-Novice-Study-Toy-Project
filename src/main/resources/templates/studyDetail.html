@@ -5,11 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>스터디 상세 | GDGoC 스터디</title>
     <link rel="stylesheet" th:href="@{/css/study.css}">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
 </head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 
-<main class="">
+<main th:attr="data-study-id=${study.id},
+               data-recruitment-status=${study.recruitmentStatus},
+               data-is-leader=${isLeader}">
+
     <a class="link" th:href="@{/studies}">‹ 스터디 목록으로</a>
     <h1 th:text="${study.title}">스터디 상세</h1>
 
@@ -22,14 +27,25 @@
         <aside class="panel count">
             <div class="toolbar">
                 <strong>모집 상태</strong>
-                <span th:text="${study.recruitmentStatus}">OPEN</span>
+                <span th:text="${study.recruitmentStatus == 'OPEN' ? '모집 중' : '모집 마감'}">
+                    모집 중
+                </span>
             </div>
 
-            <strong class="total" th:text="${study.capacity}">0</strong>
+            <strong class="total"
+                    th:text="|${currentParticipants} / ${study.capacity}명|">
+                0 / 0명
+            </strong>
             <span>스터디장 포함</span>
 
             <button type="button" class="primary" id="apply-button">
                 참가 신청
+            </button>
+
+            <!-- 신청 취소 버튼 -->
+            <button type="button" class="button" id="cancel-button"
+                    style="display: none;">
+                신청 취소
             </button>
 
             <button class="bookmark-heart"
@@ -43,7 +59,7 @@
         </aside>
     </div>
 
-    <div class="actions">
+    <div class="actions" th:if="${isLeader}">
         <!-- 스터디 수정 -->
         <a class="button"
            th:href="@{/studies/{id}/edit(id=${study.id})}">
@@ -54,6 +70,12 @@
         <a class="button"
            th:href="@{/studies/{id}/applicants(id=${study.id})}">
             신청자 관리
+        </a>
+
+        <!-- 최종 참여자 목록 -->
+        <a class="button"
+           th:href="@{/studies/{id}/participants(id=${study.id})}">
+            최종 참여자
         </a>
 
         <!-- 스터디 삭제 -->
@@ -71,22 +93,192 @@
 
     <form method="dialog" class="actions">
         <button value="cancel">취소</button>
-        <button value="confirm" class="primary">신청하기</button>
+        <button value="confirm" class="primary"
+                id="confirm-apply-button">
+            신청하기
+        </button>
     </form>
 </dialog>
 
 <script>
     const applyDialog = document.querySelector('#apply-dialog');
+    const applyButton = document.querySelector('#apply-button');
+    const cancelButton = document.querySelector('#cancel-button');
 
-    document.querySelector('#apply-button').addEventListener('click', () => {
+    let currentApplicationId = null;
+
+    const confirmApplyButton =
+        document.querySelector('#confirm-apply-button');
+
+    const studyData = document.querySelector('main').dataset;
+    const studyId = studyData.studyId;
+    const isLeader = studyData.isLeader === 'true';
+    const recruitmentClosed = studyData.recruitmentStatus !== 'OPEN';
+
+    // CSRF 토큰
+    const csrfToken =
+        document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader =
+        document.querySelector('meta[name="_csrf_header"]')?.content;
+
+    // 참가 신청 팝업 열기
+    applyButton.addEventListener('click', () => {
         applyDialog.showModal();
+    });
+
+    // 신청하기 버튼 클릭
+    confirmApplyButton.addEventListener('click', async () => {
+        confirmApplyButton.disabled = true;
+
+        try {
+            const headers = {};
+
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            const response = await fetch(
+                `/api/applications/studies/${studyId}`,
+                {
+                    method: 'POST',
+                    headers: headers
+                }
+            );
+
+            if (response.ok) {
+                alert('참가 신청이 완료되었습니다!');
+                await loadMyApplication();
+            } else {
+                const message = await response.text();
+                alert(message || `참가 신청 실패! (${response.status})`);
+            }
+
+        } catch (error) {
+            console.error(error);
+            alert('서버 연결 중 오류가 발생했습니다.');
+        } finally {
+            confirmApplyButton.disabled = false;
+        }
+    });
+
+    // 신청 상태에 따른 버튼 변경
+    function updateApplicationButtons(status) {
+        applyButton.style.display = 'none';
+        cancelButton.style.display = 'none';
+
+        if (isLeader) {
+            return;
+        }
+
+        if (status === 'PENDING') {
+            cancelButton.style.display = 'inline-block';
+
+        } else if (status === 'CANCELED') {
+            applyButton.textContent =
+                recruitmentClosed ? '모집 마감' : '다시 신청';
+            applyButton.disabled = recruitmentClosed;
+            applyButton.style.display = 'inline-block';
+
+        } else if (status === 'APPROVED' || status === 'REJECTED') {
+            applyButton.textContent =
+                status === 'APPROVED' ? '승인 완료' : '신청 거절';
+            applyButton.disabled = true;
+            applyButton.style.display = 'inline-block';
+
+        } else {
+            applyButton.textContent =
+                recruitmentClosed ? '모집 마감' : '참가 신청';
+            applyButton.disabled = recruitmentClosed;
+            applyButton.style.display = 'inline-block';
+        }
+    }
+
+    // 현재 사용자의 신청 상태 조회
+    async function loadMyApplication() {
+        try {
+            const response = await fetch(
+                `/api/applications/studies/${studyId}/me`
+            );
+
+            if (response.status === 204) {
+                currentApplicationId = null;
+                updateApplicationButtons(null);
+                return;
+            }
+
+            if (!response.ok) {
+                console.error('신청 상태 조회 실패:', response.status);
+                return;
+            }
+
+            const data = await response.json();
+            currentApplicationId = data.applicationId;
+            updateApplicationButtons(data.status);
+
+        } catch (error) {
+            console.error('신청 상태 조회 오류:', error);
+        }
+    }
+
+    updateApplicationButtons(null);
+
+    if (!isLeader) {
+        loadMyApplication();
+    }
+
+    // 신청 취소 버튼 클릭
+    cancelButton.addEventListener('click', async () => {
+        if (currentApplicationId === null) {
+            alert('신청 내역을 찾을 수 없습니다.');
+            return;
+        }
+
+        if (!confirm('정말 참가 신청을 취소하시겠습니까?')) {
+            return;
+        }
+
+        cancelButton.disabled = true;
+
+        try {
+            const headers = {};
+
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            const response = await fetch(
+                `/api/applications/${currentApplicationId}/cancel`,
+                {
+                    method: 'POST',
+                    headers: headers
+                }
+            );
+
+            if (response.ok) {
+                alert('참가 신청이 취소되었습니다!');
+                await loadMyApplication();
+            } else {
+                alert(`신청 취소 실패! (${response.status})`);
+            }
+
+        } catch (error) {
+            console.error(error);
+            alert('서버 연결 중 오류가 발생했습니다.');
+        } finally {
+            cancelButton.disabled = false;
+        }
     });
 
     const bookmarkButton = document.querySelector('#bookmark-button');
 
     bookmarkButton.addEventListener('click', () => {
-        const selected = bookmarkButton.getAttribute('aria-pressed') === 'true';
-        bookmarkButton.setAttribute('aria-pressed', String(!selected));
+        const selected =
+            bookmarkButton.getAttribute('aria-pressed') === 'true';
+
+        bookmarkButton.setAttribute(
+            'aria-pressed',
+            String(!selected)
+        );
     });
 </script>
 </body>
