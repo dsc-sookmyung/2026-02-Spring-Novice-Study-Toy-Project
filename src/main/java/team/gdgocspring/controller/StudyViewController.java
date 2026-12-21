@@ -202,16 +202,22 @@ public class StudyViewController {
     @PostMapping("/applications/{applicationId}/approve")
     public String approveApplication(
             @PathVariable Integer applicationId,
-            @AuthenticationPrincipal OidcUser account
+            @RequestParam Integer studyId,
+            @AuthenticationPrincipal OidcUser account,
+            org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttributes
     ) {
-        // 로그인 사용자 조회
         User currentUser = userService.getUser(account.getSubject());
 
-        // Service의 approve() 호출하고 스터디 ID 반환받기
-        Integer studyId = studyApplicationService.approve(applicationId, currentUser);
+        try {
+            Integer approvedStudyId =
+                    studyApplicationService.approve(applicationId, currentUser);
 
-        // 신청자 관리 페이지로 리다이렉트
-        return "redirect:/studies/" + studyId + "/applicants";
+            return "redirect:/studies/" + approvedStudyId + "/applicants";
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+
+            return "redirect:/studies/" + studyId + "/applicants";
+        }
     }
 
     @PostMapping("/applications/{applicationId}/reject")

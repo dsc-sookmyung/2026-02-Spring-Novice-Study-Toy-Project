@@ -11,6 +11,11 @@
 <main class="">
     <a class="link" th:href="@{/studies/{id}(id=${study.studyId})}">‹ 스터디 상세</a>
     <h1>신청자 관리</h1>
+    <p th:if="${errorMessage != null}"
+       th:text="${errorMessage}"
+       style="color: #ff0000; font-weight: bold;"
+       role="alert">
+    </p>
     <form class="tabs" th:action="@{/studies/{id}/applicants(id=${study.studyId})}" method="get">
         <button type="submit">전체</button>
         <button type="submit" name="status" value="PENDING">대기</button>
@@ -38,17 +43,20 @@
                 <td>스터디장</td>
                 <td>—</td>
             </tr>
-            <tr th:each="application : ${applications}">
-                <td th:text="${application.applicationId}"></td>
-                <td th:text="${application.applicant.name}"></td>
-                <td th:text="${application.appliedAt}"></td>
-                <td th:text="${application.status.label}"></td>
+            <tr th:each="app : ${applications}">
+                <td th:text="${app.applicationId}"></td>
+                <td th:text="${app.applicant.name}"></td>
+                <td th:text="${app.appliedAt}"></td>
+                <td th:text="${app.status.label}"></td>
                 <td>
-                    <form th:if="${application.status.name() == 'PENDING'}" th:action="@{/applications/{id}/approve(id=${application.applicationId})}"
+                    <form th:if="${app.status.name() == 'PENDING'}"
+                          th:action="@{/applications/{id}/approve(id=${app.applicationId})}"
                           method="post">
+                        <input type="hidden" name="studyId" th:value="${study.studyId}">
                         <button type="submit">승인</button>
                     </form>
-                    <form th:if="${application.status.name() == 'PENDING'}" th:action="@{/applications/{id}/reject(id=${application.applicationId})}"
+                    <form th:if="${app.status.name() == 'PENDING'}"
+                          th:action="@{/applications/{id}/reject(id=${app.applicationId})}"
                           method="post">
                         <button type="submit">거절</button>
                     </form>
