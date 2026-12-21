@@ -90,7 +90,7 @@
 </dialog>
 <script>
     const applyDialog = document.querySelector('#apply-dialog');
-    document.querySelector('#apply-button').addEventListener('click', () => applyDialog.showModal());
+    document.querySelector('#apply-button')?.addEventListener('click', () => applyDialog.showModal());
     document.querySelector('#cancel-apply-dialog')?.addEventListener('click', () => applyDialog.close());
 
     const bookmarkButton = document.querySelector('#bookmark-button');

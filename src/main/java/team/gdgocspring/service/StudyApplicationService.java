@@ -76,7 +76,7 @@ public class StudyApplicationService {
     @Transactional(readOnly = true)
     public Optional<StudyApplication> getActiveApplication(Study study, User applicant) {
         return applications.findFirstByStudyAndApplicantAndStatusInOrderByAppliedAtDesc(
-                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED)
+                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED, ApplicationStatus.REJECTED)
         );
     }
     
