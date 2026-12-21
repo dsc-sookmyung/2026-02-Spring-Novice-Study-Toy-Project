@@ -102,7 +102,7 @@ public class StudyApplicationService {
     }
 
     @Transactional
-    public void approve(Integer applicationId, User currentUser) {
+    public Integer approve(Integer applicationId, User currentUser) {
         // 신청 내역 조회
         StudyApplication application = applications.findById(applicationId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 신청 내역입니다."));
@@ -129,10 +129,12 @@ public class StudyApplicationService {
 
         // 모집 상태 갱신
         study.syncClosedStatus(currentParticipantCount + 1);
+
+        return study.getStudyId();
     }
 
     @Transactional
-    public void reject(Integer applicationId, User currentUser) {
+    public Integer reject(Integer applicationId, User currentUser) {
         // 신청 내역 조회
         StudyApplication application = applications.findById(applicationId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 신청 내역입니다."));
@@ -147,5 +149,7 @@ public class StudyApplicationService {
 
         // 신청 거절
         application.reject();
+
+        return study.getStudyId();
     }
 }

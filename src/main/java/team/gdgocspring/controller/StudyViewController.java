@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.StudyApplication;
 import team.gdgocspring.domain.User;
@@ -138,8 +139,27 @@ public class StudyViewController {
     }
 
 
-    @GetMapping("/studies/1/applicants")
-    public String applicants() {
+    @GetMapping("/studies/{id}/applicants")
+    public String applicants(
+            @PathVariable Integer id,
+            @AuthenticationPrincipal OidcUser account,
+            @RequestParam(required = false) ApplicationStatus status,
+            Model model
+    ) {
+        // 로그인한 사용자 조회
+        User currentUser = userService.getUser(account.getSubject());
+
+        // 스터디 조회
+        Study study = studyService.getStudy(id);
+
+        // 신청자 목록 조회
+        List<StudyApplication> applications =
+                studyApplicationService.getApplications(id, status, currentUser);
+
+        // Model에 study, applications, selectedStatus 전달
+        model.addAttribute("study", study);
+        model.addAttribute("applications", applications);
+        model.addAttribute("selectedStatus", status);
         return "applicants";
     }
 
@@ -172,5 +192,35 @@ public class StudyViewController {
         User owner = userService.getUser(account.getSubject());
         Study savedStudy = studyService.createStudy(title, description, capacity, owner);
         return "redirect:/studies/" + savedStudy.getStudyId();
+    }
+
+    @PostMapping("/applications/{applicationId}/approve")
+    public String approveApplication(
+            @PathVariable Integer applicationId,
+            @AuthenticationPrincipal OidcUser account
+    ) {
+        // 로그인 사용자 조회
+        User currentUser = userService.getUser(account.getSubject());
+
+        // Service의 approve() 호출하고 스터디 ID 반환받기
+        Integer studyId = studyApplicationService.approve(applicationId, currentUser);
+
+        // 신청자 관리 페이지로 리다이렉트
+        return "redirect:/studies/" + studyId + "/applicants";
+    }
+
+    @PostMapping("/applications/{applicationId}/reject")
+    public String rejectApplication(
+            @PathVariable Integer applicationId,
+            @AuthenticationPrincipal OidcUser account
+    ) {
+        // 로그인 사용자 조회
+        User currentUser = userService.getUser(account.getSubject());
+
+        // Service의 reject() 호출하고 스터디 ID 반환받기
+        Integer studyId = studyApplicationService.reject(applicationId, currentUser);
+
+        // 신청자 관리 페이지로 리다이렉트
+        return "redirect:/studies/" + studyId + "/applicants";
     }
 }
