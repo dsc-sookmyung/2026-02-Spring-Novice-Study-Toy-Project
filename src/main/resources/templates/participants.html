@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>최종 참여자 | GDGoC 스터디</title>
+    <link rel="stylesheet" th:href="@{/css/study.css}">
+</head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+
+<main>
+    <a class="link"
+       th:href="@{/studies/{id}(id=${studyId})}">
+        ‹ 스터디 상세
+    </a>
+
+    <h1>최종 참여자</h1>
+
+    <p th:text="|총 ${#lists.size(participants)}명 (스터디장 포함)|">
+    </p>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>번호</th>
+                <th>이름</th>
+                <th>구분</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="participant, stat : ${participants}">
+                <td th:text="${stat.count}"></td>
+                <td th:text="${participant}"></td>
+                <td th:text="${stat.first ? '스터디장' : '참여자'}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+</body>
+</html>

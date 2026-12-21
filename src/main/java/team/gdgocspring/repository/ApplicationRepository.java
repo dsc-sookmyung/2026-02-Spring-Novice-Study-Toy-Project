@@ -1,6 +1,7 @@
 package team.gdgocspring.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -38,4 +39,25 @@ public interface ApplicationRepository
             @Param("userId") String userId,
             @Param("status") ApplicationStatus status
     );
+
+    // 수인: 승인된 신청자 수 조회
+    long countByStudyIdAndStatus(
+            Long studyId,
+            ApplicationStatus status
+    );
+
+    // 수인: 최종 참여자 조회
+    @Query("SELECT a FROM Application a JOIN FETCH a.user " +
+            "WHERE a.study.id = :studyId " +
+            "AND a.status = :status " +
+            "ORDER BY a.createdAt ASC")
+    List<Application> findParticipants(
+            @Param("studyId") Long studyId,
+            @Param("status") ApplicationStatus status
+    );
+
+    // 수인: 스터디 삭제 시 신청 내역 삭제
+    @Modifying
+    @Query("DELETE FROM Application a WHERE a.study.id = :studyId")
+    void deleteApplicationsByStudyId(@Param("studyId") Long studyId);
 }
