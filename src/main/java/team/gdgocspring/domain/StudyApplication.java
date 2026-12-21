@@ -44,6 +44,24 @@ public class StudyApplication {
         this.status = ApplicationStatus.CANCELED;
     }
 
+    public void approve() {
+        // 대기 상태인지 검사
+        if (this.status != ApplicationStatus.PENDING) {
+            throw new IllegalStateException("대기 중인 신청만 승인할 수 있습니다.");
+        }
+        // 승인 상태로 변경
+        this.status = ApplicationStatus.APPROVED;
+    }
+
+    public void reject() {
+        // 대기 상태인지 검사
+        if (this.status != ApplicationStatus.PENDING) {
+            throw new IllegalStateException("대기 중인 신청만 거절할 수 있습니다.");
+        }
+        // 거절 상태로 변경
+        this.status = ApplicationStatus.REJECTED;
+    }
+
     public Integer getApplicationId() {
         return applicationId;
     }
