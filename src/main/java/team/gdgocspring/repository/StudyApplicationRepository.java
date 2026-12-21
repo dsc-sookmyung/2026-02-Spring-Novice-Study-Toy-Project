@@ -27,5 +27,12 @@ public interface StudyApplicationRepository extends JpaRepository<StudyApplicati
     // 현재 승인된 인원 수 계산 (정원 마감 체크 및 마이페이지 표시용)
     int countByStudyAndStatus(Study study, ApplicationStatus status);
 
+    // 특정 스터디의 전체 신청 내역을 최신순으로 조회
+    @EntityGraph(attributePaths = {"applicant"})
+    List<StudyApplication> findByStudyOrderByAppliedAtDesc(Study study);
+
+    // 특정 스터디의 특정 상태 신청 내역을 최신순으로 조회
+    @EntityGraph(attributePaths = {"applicant"})
+    List<StudyApplication> findByStudyAndStatusOrderByAppliedAtDesc(Study study, ApplicationStatus status);
 
 }
