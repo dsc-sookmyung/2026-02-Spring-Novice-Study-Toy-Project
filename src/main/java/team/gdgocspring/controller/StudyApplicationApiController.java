@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
+import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.dto.ApplicantResponse;
 import team.gdgocspring.service.StudyApplicationService;
 import java.security.Principal;
@@ -57,13 +58,26 @@ public class StudyApplicationApiController {
     @GetMapping("/api/studies/{studyId}/applications")
     public ResponseEntity<List<ApplicantResponse>> getApplicants(
             @PathVariable("studyId") Long studyId,
-            Principal principal) {
+            Principal principal,
+            @RequestParam(value = "status", required = false) ApplicationStatus status ) {
 
         List<ApplicantResponse> applicants =
                 applicationService.getApplicants(
-                        studyId, principal.getName());
+                        studyId, principal.getName(), status);
 
         return ResponseEntity.ok(applicants);
+    }
+
+    // 스터디별 참여자 목록 조회
+    @GetMapping("/api/studies/{studyId}/participants")
+    public ResponseEntity<List<ApplicantResponse>> getParticipants(
+            @PathVariable("studyId") Long studyId,
+            Principal principal ) {
+        List<ApplicantResponse> participants =
+                applicationService.getParticipants(
+                        studyId, principal.getName());
+
+        return ResponseEntity.ok(participants);
     }
 
     // 참가 신청 승인

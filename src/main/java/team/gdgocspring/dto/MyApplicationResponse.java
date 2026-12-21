@@ -12,10 +12,12 @@ public class MyApplicationResponse {
     private final String title;
     private final LocalDateTime createdAt;
     private final ApplicationStatus status;
+    private final Long studyId;
 
     public MyApplicationResponse(StudyApplication application){
         this.title = application.getStudy().getTitle();
         this.createdAt = application.getCreatedAt();
         this.status = application.getStatus();
+        this.studyId = application.getStudy().getId();
     }
 }

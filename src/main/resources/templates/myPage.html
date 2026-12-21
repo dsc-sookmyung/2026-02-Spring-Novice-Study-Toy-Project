@@ -20,7 +20,11 @@
             </tr>
             <!--신청한 스터디가 있을 때-->
             <tr th:each="app : ${myapplications}">
-                <td th:text="${app.title}">스터디 이름</td>
+                <td>
+                    <a class="link"
+                       th:href="@{/studies/{id}(id=${app.studyId})}"
+                       th:text="${app.title}">스터디 이름</a>
+                </td>
                 <td th:text="${#temporals.format(app.createdAt, 'yyyy-MM-dd')}"></td>
                 <td>
                     <span class="badge"
@@ -41,7 +45,10 @@
             </tr>
             <!--개설한 스터디가 있을 때-->
             <tr th:each="study : ${mystudies}">
-                <td th:text="${study.title}">스터디 이름</td>
+                <td><a class="link"
+                   th:href="@{/studies/{id}(id=${study.id})}"
+                   th:text="${study.title}">스터디 이름</a>
+                </td>
                 <td>
                     <span class="badge"
                           th:classappend="${study.close} ? 'closed' : 'approved'"

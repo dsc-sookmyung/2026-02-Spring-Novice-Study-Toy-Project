@@ -141,15 +141,42 @@ public class StudyApplicationService {
     // 스터디별 참가 신청자 목록 조회
     @Transactional(readOnly = true)
     public List<ApplicantResponse> getApplicants(
-            Long studyId, String googleSubject) {
+            Long studyId, String googleSubject, ApplicationStatus status) {
 
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
 
         validateLeader(study, googleSubject);
 
+        List<StudyApplication> applications;
+
+        if (status == null) {
+            applications = applicationRepository.findAllByStudy_IdOrderByCreatedAtAsc(studyId);
+        } else {
+            applications = applicationRepository.findAllByStudy_IdAndStatusOrderByCreatedAtAsc(studyId, status);
+        }
+
+        return applications
+                .stream()
+                .map(ApplicantResponse::new)
+                .toList();
+    }
+
+    // 스터디별 최종 참여자 목록 조회
+    @Transactional(readOnly = true)
+    public List<ApplicantResponse> getParticipants(
+            Long studyId, String googleSubject) {
+        Study study = studyRepository.findById(studyId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
+
+        validateLeader(study, googleSubject);
+
+        if (!study.isClose()) {
+            throw new IllegalStateException("아직 모집이 완료되지 않았습니다. 모집 완료 후 최종 참여자가 확정됩니다.");
+        }
+
         return applicationRepository
-                .findAllByStudy_IdOrderByCreatedAtAsc(studyId)
+            .findAllByStudy_IdAndStatusOrderByCreatedAtAsc(studyId, ApplicationStatus.APPROVED)
                 .stream()
                 .map(ApplicantResponse::new)
                 .toList();

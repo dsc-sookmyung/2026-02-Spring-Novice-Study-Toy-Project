@@ -1,39 +1,92 @@
-const approveButtons =
-    document.querySelectorAll('.approve-button');
+const filters = document.querySelectorAll('.tabs button');
+const studyId = document.querySelector('.tabs').dataset.studyId;
+const statusLabels = {
+    PENDING: '대기',
+    APPROVED: '승인',
+    REJECTED: '거절'
+};
+filters.forEach(filter => filter.addEventListener('click', async () => {
+    filters.forEach(button => {
+        const selected = button === filter;
+        button.classList.toggle('primary', selected);
+        button.setAttribute('aria-pressed', selected);
+    });
+    const status = filter.dataset.status;
 
-const rejectButtons =
-    document.querySelectorAll('.reject-button');
+    let url;
+    if (filter.dataset.final) {
+        url = `/api/studies/${studyId}/participants`;
+    } else {
+        url = `/api/studies/${studyId}/applications`;
+        if(status) {
+            url += `?status=${status}`;
+        }
+    }
 
-// 참가 신청 승인
-approveButtons.forEach(button => {
+    const response = await fetch(url);
+    if (!response.ok) {
+        const message = await response.text();
+        const tbody = document.getElementById('applicant-list');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5">${message}</td>
+            </tr>
+        `;
+        return;
+    }
+    const applicants = await response.json();
 
-    button.addEventListener('click', async () => {
+    const tbody = document.getElementById('applicant-list');
+    tbody.innerHTML = '';
+    if (applicants.length === 0) {
+        tbody.innerHTML = `
+        <tr>
+            <td colspan="5">해당하는 신청자가 없습니다.</td>
+        </tr>
+    `;
+        return;
+    }
+    applicants.forEach((applicant, index) => {
+        tbody.innerHTML += `
+        <tr>
+            <td>${index + 1}</td>
+            <td>${applicant.name}</td>
+            <td>${applicant.createdAt.replace('T', ' ').slice(0, 16)}</td>
+            <td><span class="badge">${statusLabels[applicant.status]}</span></td>
+            <td>${applicant.status === 'PENDING' 
+            ? `<button type="button" class="primary approve-button"
+                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
+               <button type="button" class="button reject-button"
+                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
+            : '-'}
+            </td>
+        </tr>
+    `;
+    });
+}));
 
+document.getElementById('applicant-list').addEventListener('click', async (event) => {
+
+    // 참가 신청 승인
+    const approveButton = event.target.closest('.approve-button');
+    if (approveButton) {
         if (!confirm('해당 신청자를 승인하시겠습니까?')) {
             return;
         }
-
-        await processApplication(
-            button,
-            '참가 신청을 승인했습니다.'
-        );
-    });
-});
-
-// 참가 신청 거절
-rejectButtons.forEach(button => {
-
-    button.addEventListener('click', async () => {
-
+        await processApplication(approveButton, '참가 신청을 승인했습니다.');
+        return;
+    }
+    // 참가 신청 거절
+    const rejectedButton = event.target.closest('.reject-button');
+    if (rejectedButton) {
         if (!confirm('해당 신청자를 거절하시겠습니까?')) {
             return;
         }
+        await processApplication(rejectedButton, '참가 신청을 거절했습니다.');
+        return;
+    }
 
-        await processApplication(
-            button,
-            '참가 신청을 거절했습니다.'
-        );
-    });
+
 });
 
 async function processApplication(button, successMessage) {

@@ -24,6 +24,7 @@ public interface StudyApplicationRepository
 
     @EntityGraph(attributePaths = {"user"})
     List<StudyApplication> findAllByStudy_IdOrderByCreatedAtAsc(Long studyId);
+    List<StudyApplication> findAllByStudy_IdAndStatusOrderByCreatedAtAsc(Long studyId, ApplicationStatus status);
 
     Optional<StudyApplication> findByIdAndStudy_Id(Long applicationId, Long studyId);
 }
