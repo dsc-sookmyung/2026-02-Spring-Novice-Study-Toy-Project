@@ -107,9 +107,33 @@ public class StudyViewController {
         return "studyForm";
     }
 
-    // 스터디 신청자 화면
+    // 스터디 신청자 관리 화면
     @GetMapping("/studies/{id}/applicants")
-    public String applicants(@PathVariable Long id) {
+    public String applicants(
+            @PathVariable Long id,
+            @AuthenticationPrincipal OidcUser account,
+            Model model) {
+
+        // 1. 로그인 여부 확인
+        if (account == null) {
+            return "redirect:/login";
+        }
+
+        // 2. 스터디 조회
+        Study study = studyRepository.findById(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("스터디를 찾을 수 없습니다."));
+
+        // 3. 스터디장 권한 확인
+        if (!study.getLeader().getGoogleSubject()
+                .equals(account.getSubject())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "스터디장만 신청자를 관리할 수 있습니다.");
+        }
+
+        // 4. 현재 스터디 ID 전달
+        model.addAttribute("studyId", id);
+
         return "applicants";
     }
 

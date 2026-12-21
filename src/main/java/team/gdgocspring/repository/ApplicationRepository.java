@@ -60,4 +60,22 @@ public interface ApplicationRepository
     @Modifying
     @Query("DELETE FROM Application a WHERE a.study.id = :studyId")
     void deleteApplicationsByStudyId(@Param("studyId") Long studyId);
+
+    // 시은: 스터디별 전체 신청자 조회
+    @Query("SELECT a FROM Application a JOIN FETCH a.user " +
+            "WHERE a.study.id = :studyId " +
+            "ORDER BY a.createdAt DESC")
+    List<Application> findApplicantsByStudyId(
+            @Param("studyId") Long studyId
+    );
+
+    // 시은: 스터디별 신청 상태 필터링
+    @Query("SELECT a FROM Application a JOIN FETCH a.user " +
+            "WHERE a.study.id = :studyId " +
+            "AND a.status = :status " +
+            "ORDER BY a.createdAt DESC")
+    List<Application> findApplicantsByStudyIdAndStatus(
+            @Param("studyId") Long studyId,
+            @Param("status") ApplicationStatus status
+    );
 }

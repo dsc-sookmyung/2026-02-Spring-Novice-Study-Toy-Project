@@ -3,26 +3,340 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>신청자 관리 | GDGoC 스터디</title>
+
     <link rel="stylesheet" th:href="@{/css/study.css}">
+
+    <!-- CSRF 토큰 -->
+    <meta name="_csrf" th:if="${_csrf != null}"
+          th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}"
+          th:content="${_csrf.headerName}">
 </head>
+
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
-<main class="">
-    <a class="link" th:href="@{/studies/1}">‹ 스터디 상세</a>
+
+<main>
+    <!-- 스터디 상세 페이지로 돌아가기 -->
+    <a class="link" id="backToStudy">‹ 스터디 상세</a>
+
     <h1>신청자 관리</h1>
-    <div class="tabs"><button type="button" class="primary" aria-pressed="true">전체</button> <button type="button" aria-pressed="false">대기</button> <button type="button" aria-pressed="false">승인</button> <button type="button" aria-pressed="false">거절</button> <button type="button" aria-pressed="false">최종 참여자</button></div>
-    <div class="table-wrap"><table><thead><tr><th scope="col">번호</th><th scope="col">이름</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead><tbody><tr><td colspan="5">신청자가 없습니다.</td></tr></tbody></table></div>
+
+    <!-- 신청 상태별 필터 -->
+    <div class="tabs">
+        <button type="button"
+                class="primary"
+                data-status=""
+                aria-pressed="true">
+            전체
+        </button>
+
+        <button type="button"
+                data-status="PENDING"
+                aria-pressed="false">
+            대기
+        </button>
+
+        <button type="button"
+                data-status="APPROVED"
+                aria-pressed="false">
+            승인
+        </button>
+
+        <button type="button"
+                data-status="REJECTED"
+                aria-pressed="false">
+            거절
+        </button>
+
+        <button type="button"
+                data-status="CANCELED"
+                aria-pressed="false">
+            취소
+        </button>
+
+        <button type="button" id="participantsButton">
+            최종 참여자
+        </button>
+    </div>
+
+    <!-- 신청자 목록 -->
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">번호</th>
+                <th scope="col">이름</th>
+                <th scope="col">신청일</th>
+                <th scope="col">상태</th>
+                <th scope="col">관리</th>
+            </tr>
+            </thead>
+
+            <tbody id="applicantsTable">
+            <tr>
+                <td colspan="5">
+                    신청자 목록을 불러오는 중입니다.
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
-<script>
-    const filters = document.querySelectorAll('.tabs button');
-    filters.forEach(filter => filter.addEventListener('click', () => {
-        filters.forEach(button => {
-            const selected = button === filter;
-            button.classList.toggle('primary', selected);
-            button.setAttribute('aria-pressed', selected);
+
+<script th:inline="javascript">
+
+    // 현재 스터디 ID
+    const studyId = /*[[${studyId}]]*/ null;
+
+    // CSRF 토큰
+    const csrfToken =
+        document.querySelector('meta[name="_csrf"]')?.content;
+
+    const csrfHeader =
+        document.querySelector('meta[name="_csrf_header"]')?.content;
+
+    // HTML 요소
+    const filters =
+        document.querySelectorAll('.tabs button[data-status]');
+
+    const tableBody =
+        document.getElementById('applicantsTable');
+
+    let currentStatus = '';
+
+    // 초기 화면 설정
+    if (studyId == null) {
+
+        tableBody.innerHTML =
+            '<tr><td colspan="5">스터디 정보를 찾을 수 없습니다.</td></tr>';
+
+    } else {
+
+        // 스터디 상세 페이지 링크
+        document.getElementById('backToStudy').href =
+            `/studies/${studyId}`;
+
+        // 최종 참여자 페이지 링크
+        document.getElementById('participantsButton')
+            .addEventListener('click', () => {
+                window.location.href =
+                    `/studies/${studyId}/participants`;
+            });
+
+        // 신청자 목록 조회
+        loadApplicants();
+    }
+
+    // 1. 신청자 목록 조회
+    async function loadApplicants() {
+
+        const url = currentStatus
+            ? `/api/studies/${studyId}/applicants?status=${currentStatus}`
+            : `/api/studies/${studyId}/applicants`;
+
+        try {
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(
+                    await response.text() ||
+                    '신청자 목록 조회에 실패했습니다.'
+                );
+            }
+
+            const applicants = await response.json();
+
+            tableBody.replaceChildren();
+
+            if (applicants.length === 0) {
+
+                tableBody.innerHTML =
+                    '<tr><td colspan="5">신청자가 없습니다.</td></tr>';
+
+                return;
+            }
+
+            applicants.forEach((applicant, index) => {
+
+                const row = document.createElement('tr');
+
+                // 번호
+                const number = document.createElement('td');
+                number.textContent = index + 1;
+
+                // 이름
+                const name = document.createElement('td');
+                name.textContent = applicant.userName;
+
+                // 신청일
+                const date = document.createElement('td');
+
+                date.textContent = applicant.createdAt
+                    ? applicant.createdAt
+                        .replace('T', ' ')
+                        .slice(0, 16)
+                    : '-';
+
+                // 상태
+                const status = document.createElement('td');
+
+                status.textContent =
+                    getStatusText(applicant.status);
+
+                // 관리 버튼
+                const actions = document.createElement('td');
+
+                if (applicant.status === 'PENDING') {
+
+                    // 승인 버튼
+                    const approveButton =
+                        document.createElement('button');
+
+                    approveButton.type = 'button';
+                    approveButton.textContent = '승인';
+
+                    approveButton.addEventListener('click', () => {
+                        processApplication(
+                            applicant.applicationId,
+                            'approve'
+                        );
+                    });
+
+                    // 거절 버튼
+                    const rejectButton =
+                        document.createElement('button');
+
+                    rejectButton.type = 'button';
+                    rejectButton.textContent = '거절';
+
+                    rejectButton.addEventListener('click', () => {
+                        processApplication(
+                            applicant.applicationId,
+                            'reject'
+                        );
+                    });
+
+                    actions.append(
+                        approveButton,
+                        rejectButton
+                    );
+
+                } else {
+
+                    actions.textContent = '-';
+                }
+
+                row.append(
+                    number,
+                    name,
+                    date,
+                    status,
+                    actions
+                );
+
+                tableBody.appendChild(row);
+            });
+
+        } catch (error) {
+
+            tableBody.innerHTML =
+                '<tr><td colspan="5">신청자 목록을 불러오지 못했습니다.</td></tr>';
+
+            alert(error.message);
+        }
+    }
+
+    // 2. 신청 상태 한글 표시
+    function getStatusText(status) {
+
+        const statusNames = {
+            PENDING: '대기',
+            APPROVED: '승인',
+            REJECTED: '거절',
+            CANCELED: '취소'
+        };
+
+        return statusNames[status] || status;
+    }
+
+    // 3. 신청 승인 및 거절
+    async function processApplication(applicationId, action) {
+
+        const actionText =
+            action === 'approve' ? '승인' : '거절';
+
+        if (!confirm(
+            `해당 신청을 ${actionText}하시겠습니까?`
+        )) {
+            return;
+        }
+
+        try {
+
+            // CSRF 헤더 설정
+            const headers = {};
+
+            if (csrfToken && csrfHeader) {
+                headers[csrfHeader] = csrfToken;
+            }
+
+            // 승인 또는 거절 API 호출
+            const response = await fetch(
+                `/api/studies/${studyId}/applicants/${applicationId}/${action}`,
+                {
+                    method: 'PATCH',
+                    headers: headers
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    await response.text() ||
+                    `${actionText} 처리에 실패했습니다.`
+                );
+            }
+
+            alert(`${actionText} 처리되었습니다.`);
+
+            // 처리 후 신청자 목록 새로고침
+            await loadApplicants();
+
+        } catch (error) {
+
+            alert(error.message);
+        }
+    }
+
+    // 4. 상태별 필터링
+    filters.forEach(filter => {
+
+        filter.addEventListener('click', () => {
+
+            filters.forEach(button => {
+
+                const selected = button === filter;
+
+                button.classList.toggle(
+                    'primary',
+                    selected
+                );
+
+                button.setAttribute(
+                    'aria-pressed',
+                    String(selected)
+                );
+            });
+
+            currentStatus = filter.dataset.status;
+
+            loadApplicants();
         });
-    }));
+    });
+
 </script>
 </body>
 </html>
