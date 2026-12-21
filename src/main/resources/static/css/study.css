@@ -90,3 +90,4 @@ body:has(.login) { background: #f0f4fa; }
 .bookmark-heart[aria-pressed="true"] .heart-on {
     display: inline;
 }
+td .link {color : black;}
