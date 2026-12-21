@@ -16,6 +16,7 @@
             <h2>스터디 소개</h2>
             <p th:text="${study.description}">등록된 소개가 없습니다.</p>
         </section>
+
         <aside class="panel count">
             <div class="toolbar">
                 <strong>모집 상태</strong>
@@ -23,13 +24,38 @@
             </div>
             <strong class="total" th:text="${study.capacity}">—</strong>
             <span>스터디장 포함</span>
-            <button type="button" class="primary" id="apply-button">참가 신청</button>
+
+            <!-- 일반 사용자(스터디장이 아닌 경우)에게만 신청/취소 영역 노출 -->
+            <th:block th:unless="${isOwner}">
+                <!-- 아직 신청하지 않은 경우 -->
+                <button th:if="${myApplication == null}"
+                        type="button"
+                        class="primary"
+                        id="apply-button"
+                        th:disabled="${study.closed}"
+                        th:text="${study.closed ? '모집 마감' : '참가 신청'}">참가 신청</button>
+
+                <!-- 이미 신청한 경우 -->
+                <div th:if="${myApplication != null}">
+                    <p th:text="|신청 상태: ${myApplication.status.label}|">신청 상태: 대기</p>
+                    <form th:if="${myApplication.status.name() == 'PENDING'}"
+                          th:action="@{/applications/{id}/cancel(id=${myApplication.applicationId})}"
+                          method="post"
+                          onsubmit="return confirm('참가 신청을 취소하시겠습니까?');">
+                        <input type="hidden" name="redirectUrl" th:value="@{/studies/{id}(id=${study.studyId})}">
+                        <button type="submit" class="button">신청 취소</button>
+                    </form>
+                </div>
+            </th:block>
+
+
             <button class="bookmark-heart" id="bookmark-button" type="button" aria-label="찜하기" aria-pressed="false">
                 <span class="heart-off" aria-hidden="true">🤍</span>
                 <span class="heart-on" aria-hidden="true">❤️</span>
             </button>
         </aside>
     </div>
+
     <div class="actions" th:if="${isOwner}">
         <a class="button" th:href="@{/studies/{studyId}/edit(studyId=${study.studyId})}">수정</a>
         <a class="button" th:href="@{/studies/{studyId}/applicants(studyId=${study.studyId})}">신청자 관리</a>
@@ -42,9 +68,9 @@
 <dialog id="apply-dialog" aria-labelledby="apply-title">
     <h2 id="apply-title">스터디 참가 신청</h2>
     <p>이 스터디에 참가를 신청하시겠어요?</p>
-    <form method="dialog" class="actions">
-        <button value="cancel">취소</button>
-        <button value="confirm" class="primary">신청하기</button>
+    <form th:action="@{/studies/{studyId}/apply(studyId=${study.studyId})}" method="post" class="actions">
+        <button type="button" id="cancel-apply-dialog">취소</button>
+        <button type="submit" class="primary">신청하기</button>
     </form>
 </dialog>
 <script>
