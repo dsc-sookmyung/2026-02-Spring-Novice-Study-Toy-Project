@@ -144,6 +144,7 @@ public class StudyViewController {
             @PathVariable Integer id,
             @AuthenticationPrincipal OidcUser account,
             @RequestParam(required = false) ApplicationStatus status,
+            @RequestParam(defaultValue = "false") boolean finalParticipants,
             Model model
     ) {
         // 로그인한 사용자 조회
@@ -153,6 +154,9 @@ public class StudyViewController {
         Study study = studyService.getStudy(id);
 
         // 신청자 목록 조회
+        if (finalParticipants) {
+            status = ApplicationStatus.APPROVED;
+        }
         List<StudyApplication> applications =
                 studyApplicationService.getApplications(id, status, currentUser);
 
@@ -160,6 +164,7 @@ public class StudyViewController {
         model.addAttribute("study", study);
         model.addAttribute("applications", applications);
         model.addAttribute("selectedStatus", status);
+        model.addAttribute("finalParticipants", finalParticipants);
         return "applicants";
     }
 

@@ -9,20 +9,57 @@
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="">
-    <a class="link" th:href="@{/studies/1}">‹ 스터디 상세</a>
+    <a class="link" th:href="@{/studies/{id}(id=${study.studyId})}">‹ 스터디 상세</a>
     <h1>신청자 관리</h1>
-    <div class="tabs"><button type="button" class="primary" aria-pressed="true">전체</button> <button type="button" aria-pressed="false">대기</button> <button type="button" aria-pressed="false">승인</button> <button type="button" aria-pressed="false">거절</button> <button type="button" aria-pressed="false">최종 참여자</button></div>
-    <div class="table-wrap"><table><thead><tr><th scope="col">번호</th><th scope="col">이름</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead><tbody><tr><td colspan="5">신청자가 없습니다.</td></tr></tbody></table></div>
+    <form class="tabs" th:action="@{/studies/{id}/applicants(id=${study.studyId})}" method="get">
+        <button type="submit">전체</button>
+        <button type="submit" name="status" value="PENDING">대기</button>
+        <button type="submit" name="status" value="APPROVED">승인</button>
+        <button type="submit" name="status" value="REJECTED">거절</button>
+        <button type="submit" name="status" value="CANCELED">취소</button>
+        <button type="submit" name="finalParticipants" value="true">최종 참여자</button>
+    </form>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">번호</th>
+                <th scope="col">이름</th>
+                <th scope="col">신청일</th>
+                <th scope="col">상태</th>
+                <th scope="col">관리</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${finalParticipants}">
+                <td>—</td>
+                <td th:text="${study.owner.name}"></td>
+                <td>—</td>
+                <td>스터디장</td>
+                <td>—</td>
+            </tr>
+            <tr th:each="application : ${applications}">
+                <td th:text="${application.applicationId}"></td>
+                <td th:text="${application.applicant.name}"></td>
+                <td th:text="${application.appliedAt}"></td>
+                <td th:text="${application.status.label}"></td>
+                <td>
+                    <form th:if="${application.status.name() == 'PENDING'}" th:action="@{/applications/{id}/approve(id=${application.applicationId})}"
+                          method="post">
+                        <button type="submit">승인</button>
+                    </form>
+                    <form th:if="${application.status.name() == 'PENDING'}" th:action="@{/applications/{id}/reject(id=${application.applicationId})}"
+                          method="post">
+                        <button type="submit">거절</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(applications) and !finalParticipants}">
+                <td colspan="5">신청자가 없습니다.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 </main>
-<script>
-    const filters = document.querySelectorAll('.tabs button');
-    filters.forEach(filter => filter.addEventListener('click', () => {
-        filters.forEach(button => {
-            const selected = button === filter;
-            button.classList.toggle('primary', selected);
-            button.setAttribute('aria-pressed', selected);
-        });
-    }));
-</script>
 </body>
 </html>
