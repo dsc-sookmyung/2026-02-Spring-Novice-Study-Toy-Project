@@ -79,4 +79,25 @@ public class StudyApplicationService {
                 study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED)
         );
     }
+    
+    @Transactional(readOnly = true)
+    public List<StudyApplication> getApplications(
+            Integer studyId, ApplicationStatus status, User currentUser
+    ) {
+        // 스터디 ID로 스터디 조회
+        Study study = studies.findById(studyId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
+
+        // 스터디장 권한 검사
+        if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("스터디장만 신청자 목록을 조회할 수 있습니다.");
+        }
+
+        // status가 null이면 전체 신청 내역 조회
+        if (status == null) {
+            return applications.findByStudyOrderByAppliedAtDesc(study);
+        }
+        // status가 지정되어 있으면 상태별 신청 내역 조회
+        return applications.findByStudyAndStatusOrderByAppliedAtDesc(study, status);
+    }
 }
