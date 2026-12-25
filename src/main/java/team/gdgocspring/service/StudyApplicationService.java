@@ -39,9 +39,9 @@ public class StudyApplicationService {
             throw new IllegalStateException("모집이 마감된 스터디입니다.");
         }
 
-        // 규칙 3: 이미 대기(PENDING) 또는 승인(APPROVED) 상태인 경우 중복 신청 불가
+        // 규칙 3: 대기, 승인, 거절 상태인 경우 재신청 불가
         boolean alreadyApplied = applications.existsByStudyAndApplicantAndStatusIn(
-                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED)
+                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED, ApplicationStatus.REJECTED)
         );
         if (alreadyApplied) {
             throw new IllegalStateException("이미 참가 신청한 스터디입니다.");
@@ -76,7 +76,80 @@ public class StudyApplicationService {
     @Transactional(readOnly = true)
     public Optional<StudyApplication> getActiveApplication(Study study, User applicant) {
         return applications.findFirstByStudyAndApplicantAndStatusInOrderByAppliedAtDesc(
-                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED)
+                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED, ApplicationStatus.REJECTED)
         );
+    }
+    
+    @Transactional(readOnly = true)
+    public List<StudyApplication> getApplications(
+            Integer studyId, ApplicationStatus status, User currentUser
+    ) {
+        // 스터디 ID로 스터디 조회
+        Study study = studies.findById(studyId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
+
+        // 스터디장 권한 검사
+        if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("스터디장만 신청자 목록을 조회할 수 있습니다.");
+        }
+
+        // status가 null이면 전체 신청 내역 조회
+        if (status == null) {
+            return applications.findByStudyOrderByAppliedAtDesc(study);
+        }
+        // status가 지정되어 있으면 상태별 신청 내역 조회
+        return applications.findByStudyAndStatusOrderByAppliedAtDesc(study, status);
+    }
+
+    @Transactional
+    public Integer approve(Integer applicationId, User currentUser) {
+        // 신청 내역 조회
+        StudyApplication application = applications.findById(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 신청 내역입니다."));
+
+        // 해당 신청의 스터디 객체 가져오기
+        Study study = application.getStudy();
+
+        // 스터디장 권한 검사
+        if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("스터디장만 신청을 승인할 수 있습니다.");
+        }
+
+        // 현재 참여 인원 계산
+        int approvedCount = applications.countByStudyAndStatus(study, ApplicationStatus.APPROVED);
+        int currentParticipantCount = approvedCount + 1;
+
+        // 이미 정원이 찼다면 예외 발생
+        if (currentParticipantCount >= study.getCapacity()) {
+            throw new IllegalStateException("모집 정원이 초과되었습니다.");
+        }
+
+        // 신청 승인
+        application.approve();
+
+        // 모집 상태 갱신
+        study.syncClosedStatus(currentParticipantCount + 1);
+
+        return study.getStudyId();
+    }
+
+    @Transactional
+    public Integer reject(Integer applicationId, User currentUser) {
+        // 신청 내역 조회
+        StudyApplication application = applications.findById(applicationId)
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 신청 내역입니다."));
+
+        // 해당 스터디 객체 가져오기
+        Study study = application.getStudy();
+
+        // 스터디장 권한 검사
+        if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
+            throw new IllegalArgumentException("스터디장만 신청을 거절할 수 있습니다.");
+        }
+
+        // 신청 거절
+        application.reject();
+
+        return study.getStudyId();
     }
 }

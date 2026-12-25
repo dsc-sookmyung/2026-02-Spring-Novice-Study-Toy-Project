@@ -22,7 +22,7 @@
                 <strong>모집 상태</strong>
                 <span th:text="${study.closed ? '모집 마감' : '모집 중'}">—</span>
             </div>
-            <strong class="total" th:text="${study.capacity}">—</strong>
+            <strong class="total" th:text="|${currentParticipantCount} / ${study.capacity}|">—</strong>
             <span>스터디장 포함</span>
 
             <!-- 일반 사용자(스터디장이 아닌 경우)에게만 신청/취소 영역 노출 -->
@@ -59,6 +59,21 @@
     <div class="actions" th:if="${isOwner}">
         <a class="button" th:href="@{/studies/{studyId}/edit(studyId=${study.studyId})}">수정</a>
         <a class="button" th:href="@{/studies/{studyId}/applicants(studyId=${study.studyId})}">신청자 관리</a>
+
+        <!-- 모집 마감 / 재오픈 버튼 -->
+        <form th:if="${!study.closed}"
+              th:action="@{/studies/{studyId}/close(studyId=${study.studyId})}"
+              method="post" style="display:inline;"
+              onsubmit="return confirm('모집을 마감하시겠습니까?');">
+            <button type="submit" class="button">모집 마감</button>
+        </form>
+        <form th:if="${study.closed}"
+              th:action="@{/studies/{studyId}/reopen(studyId=${study.studyId})}"
+              method="post" style="display:inline;"
+              onsubmit="return confirm('모집을 다시 시작하시겠습니까?');">
+            <button type="submit" class="button">모집 재오픈</button>
+        </form>
+
         <form th:action="@{/studies/{studyId}/delete(studyId=${study.studyId})}" method="post" style="display:inline;"
               onsubmit="return confirm('정말 이 스터디를 삭제하시겠습니까?');">
             <button type="submit" class="button">삭제</button>
@@ -75,7 +90,9 @@
 </dialog>
 <script>
     const applyDialog = document.querySelector('#apply-dialog');
-    document.querySelector('#apply-button').addEventListener('click', () => applyDialog.showModal());
+    document.querySelector('#apply-button')?.addEventListener('click', () => applyDialog.showModal());
+    document.querySelector('#cancel-apply-dialog')?.addEventListener('click', () => applyDialog.close());
+
     const bookmarkButton = document.querySelector('#bookmark-button');
     bookmarkButton.addEventListener('click', () => {
         const selected = bookmarkButton.getAttribute('aria-pressed') === 'true';
