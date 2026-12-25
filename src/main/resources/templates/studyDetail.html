@@ -78,7 +78,11 @@
             </button>
         </th:block>
 
-        <a class="button" th:href="@{/studies/1/applicants}">신청자 관리</a>
+        <a class="button"
+           th:if="${owner}"
+           th:href="@{/studies/{id}/applicants(id=${study.id})}">
+            신청자 관리
+        </a>
     </div>
 </main>
 <dialog id="apply-dialog" aria-labelledby="apply-title">

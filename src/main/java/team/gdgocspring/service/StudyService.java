@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.StudyApplication;
 import team.gdgocspring.domain.User;
@@ -109,7 +110,14 @@ public class StudyService {
                     "모집 정원은 스터디장을 포함해 2명 이상이어야 합니다.");
         }
 
+        long currentCount = applicationRepository.countByStudy_IdAndStatus(id, ApplicationStatus.APPROVED) + 1;
+
+        if (capacity < currentCount) {
+            throw new IllegalArgumentException("모집 정원은 현재 인원보다 적게 설정할 수 없습니다.");
+        }
+
         study.update(title, description, capacity);
+        study.updateClose(capacity == currentCount);
         return study;
     }
 

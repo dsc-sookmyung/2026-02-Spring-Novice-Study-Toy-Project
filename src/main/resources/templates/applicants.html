@@ -3,26 +3,93 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>신청자 관리 | GDGoC 스터디</title>
     <link rel="stylesheet" th:href="@{/css/study.css}">
 </head>
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="">
-    <a class="link" th:href="@{/studies/1}">‹ 스터디 상세</a>
+    <a class="link" th:href="@{/studies/{id}(id=${studyId})}">‹ 스터디 상세</a>
     <h1>신청자 관리</h1>
-    <div class="tabs"><button type="button" class="primary" aria-pressed="true">전체</button> <button type="button" aria-pressed="false">대기</button> <button type="button" aria-pressed="false">승인</button> <button type="button" aria-pressed="false">거절</button> <button type="button" aria-pressed="false">최종 참여자</button></div>
-    <div class="table-wrap"><table><thead><tr><th scope="col">번호</th><th scope="col">이름</th><th scope="col">신청일</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead><tbody><tr><td colspan="5">신청자가 없습니다.</td></tr></tbody></table></div>
+    <div class="tabs" th:data-study-id="${studyId}">
+        <button type="button" class="primary" aria-pressed="true" data-status="">전체</button>
+        <button type="button" aria-pressed="false" data-status="PENDING">대기</button>
+        <button type="button" aria-pressed="false" data-status="APPROVED">승인</button>
+        <button type="button" aria-pressed="false" data-status="REJECTED">거절</button>
+        <button type="button" aria-pressed="false" data-final="true">최종 참여자</button>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">번호</th>
+                <th scope="col">이름</th>
+                <th scope="col">신청일</th>
+                <th scope="col">상태</th>
+                <th scope="col">관리</th>
+            </tr>
+            </thead>
+
+            <tbody id="applicant-list">
+            <!-- 신청자가 없는 경우 -->
+            <tr th:if="${#lists.isEmpty(applicants)}">
+                <td colspan="5">
+                    신청자가 없습니다.
+                </td>
+            </tr>
+
+            <!-- 신청자 목록 -->
+            <tr th:each="applicant, stat : ${applicants}">
+                <!-- 번호 -->
+                <td th:text="${stat.count}"></td>
+                <!-- 신청자 이름 -->
+                <td th:text="${applicant.name}"></td>
+                <!-- 신청일 -->
+                <td th:text="${#temporals.format(
+                    applicant.createdAt, 'yyyy-MM-dd HH:mm')}">
+                </td>
+
+                <!-- 신청 상태 -->
+                <td>
+                <span class="badge"
+                      th:text="${applicant.status.label}">
+                </span>
+                </td>
+
+                <!-- 관리 -->
+                <td>
+                    <th:block th:if="${applicant.status.name() == 'PENDING'}">
+
+                        <button type="button"
+                                class="primary approve-button"
+                                th:data-url="@{/api/studies/{studyId}/applications/{applicationId}/approve(
+                                studyId=${studyId},
+                                applicationId=${applicant.applicationId})}">
+                            승인
+                        </button>
+
+                        <button type="button"
+                                class="button reject-button"
+                                th:data-url="@{/api/studies/{studyId}/applications/{applicationId}/reject(
+                                studyId=${studyId},
+                                applicationId=${applicant.applicationId})}">
+                            거절
+                        </button>
+
+                    </th:block>
+
+                    <span th:unless="${applicant.status.name() == 'PENDING'}">
+                    -
+                </span>
+                </td>
+            </tr>
+
+            </tbody>
+        </table>
+    </div>
 </main>
-<script>
-    const filters = document.querySelectorAll('.tabs button');
-    filters.forEach(filter => filter.addEventListener('click', () => {
-        filters.forEach(button => {
-            const selected = button === filter;
-            button.classList.toggle('primary', selected);
-            button.setAttribute('aria-pressed', selected);
-        });
-    }));
-</script>
+<script th:src="@{/js/applicants.js}"></script>
 </body>
 </html>
