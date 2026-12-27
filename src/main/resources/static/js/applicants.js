@@ -33,46 +33,56 @@ async function loadApplicants(filter) {
         }
     }
 
-    const response = await fetch(url);
-    if (!response.ok) {
-        const message = await response.text();
-        const tbody = document.getElementById('applicant-list');
-        tbody.innerHTML = `
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            const message = await response.text();
+            const tbody = document.getElementById('applicant-list');
+            tbody.innerHTML = `
             <tr>
                 <td colspan="5">${message}</td>
             </tr>
         `;
-        return;
-    }
-    const applicants = await response.json();
+            return;
+        }
+        const applicants = await response.json();
 
-    const tbody = document.getElementById('applicant-list');
-    tbody.innerHTML = '';
-    if (applicants.length === 0) {
-        tbody.innerHTML = `
+        const tbody = document.getElementById('applicant-list');
+        tbody.innerHTML = '';
+        if (applicants.length === 0) {
+            tbody.innerHTML = `
         <tr>
             <td colspan="5">해당하는 신청자가 없습니다.</td>
         </tr>
     `;
-        return;
-    }
-    applicants.forEach((applicant, index) => {
-        tbody.innerHTML += `
+            return;
+        }
+        applicants.forEach((applicant, index) => {
+            tbody.innerHTML += `
         <tr>
             <td>${index + 1}</td>
             <td>${applicant.name}</td>
             <td>${applicant.createdAt ? applicant.createdAt.replace('T', ' ').slice(0, 16) : '-'}</td>
-            <td><span class="badge">${applicant.status ? statusLabels[applicant.status] ?? '알 수 없음': (applicant.leader ? '스터디장' : '참여자')}</span></td>
-            <td>${applicant.status === 'PENDING' 
-            ? `<button type="button" class="primary approve-button"
+            <td><span class="badge">${applicant.status ? statusLabels[applicant.status] ?? '알 수 없음' : (applicant.leader ? '스터디장' : '참여자')}</span></td>
+            <td>${applicant.status === 'PENDING'
+                ? `<button type="button" class="primary approve-button"
                 data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
                <button type="button" class="button reject-button"
                 data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
-            : '-'}
+                : '-'}
             </td>
         </tr>
         `;
-    });
+        });
+    }
+    catch (error) {
+        document.getElementById('applicant-list').innerHTML = `
+            <tr>
+                <td colspan="5">서버에 연결하지 못했습니다.</td>
+            </tr>
+        `;
+    }
+
 }
 
 document.getElementById('applicant-list').addEventListener('click', async (event) => {
