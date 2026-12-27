@@ -3,8 +3,10 @@ const studyId = document.querySelector('.tabs').dataset.studyId;
 const statusLabels = {
     PENDING: '대기',
     APPROVED: '승인',
-    REJECTED: '거절'
+    REJECTED: '거절',
+    CANCELLED: '취소'
 };
+
 filters.forEach(filter => filter.addEventListener('click', async () => {
     filters.forEach(button => {
         const selected = button === filter;
@@ -54,7 +56,7 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
             <td>${index + 1}</td>
             <td>${applicant.name}</td>
             <td>${applicant.createdAt ? applicant.createdAt.replace('T', ' ').slice(0, 16) : '-'}</td>
-            <td><span class="badge">${applicant.status ? statusLabels[applicant.status] : (applicant.leader ? '스터디장' : '참여자')}</span></td>
+            <td><span class="badge">${applicant.status ? statusLabels[applicant.status] ?? '알 수 없음': (applicant.leader ? '스터디장' : '참여자')}</span></td>
             <td>${applicant.status === 'PENDING' 
             ? `<button type="button" class="primary approve-button"
                 data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
