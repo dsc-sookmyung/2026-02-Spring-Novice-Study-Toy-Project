@@ -114,8 +114,9 @@ public class StudyApplicationService {
         StudyApplication application = applications.findById(applicationId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 신청 내역입니다."));
 
-        // 해당 신청의 스터디 객체 가져오기
-        Study study = application.getStudy();
+        // 비관적 락 -> 해당 스터디 행 잠금
+        Study study = studies.findByIdForUpdate(application.getStudy().getStudyId())
+                .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
 
         // 스터디장 권한 검사
         if (!study.getOwner().getGoogleSubject().equals(currentUser.getGoogleSubject())) {
