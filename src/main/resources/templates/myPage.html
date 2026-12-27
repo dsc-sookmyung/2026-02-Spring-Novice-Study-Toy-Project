@@ -77,6 +77,31 @@
             </table>
         </div>
     </section>
+
+    <section class="panel">
+        <h2>찜한 스터디</h2>
+        <p th:if="${#lists.isEmpty(bookmarkedStudies)}">찜한 스터디가 없습니다.</p>
+        <table th:unless="${#lists.isEmpty(bookmarkedStudies)}">
+            <thead>
+            <tr>
+                <th>스터디명</th>
+                <th>모집 상태</th>
+                <th>찜한 날짜</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="bm : ${bookmarkedStudies}">
+                <td>
+                    <a th:href="@{/studies/{id}(id=${bm.study.studyId})}"
+                       th:text="${bm.study.title}">스터디 제목</a>
+                </td>
+                <td th:text="${bm.study.closed ? '모집 마감' : '모집 중'}">모집 중</td>
+                <td th:text="${#temporals.format(bm.createdAt, 'yyyy-MM-dd')}">2026-12-27</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
 </main>
 </body>
 </html>
