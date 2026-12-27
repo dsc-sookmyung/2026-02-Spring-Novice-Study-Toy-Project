@@ -91,3 +91,7 @@ body:has(.login) { background: #f0f4fa; }
     display: inline;
 }
 td .link {color : black;}
+.final-view th:nth-child(3), .final-view td:nth-child(3),
+.final-view th:nth-child(5), .final-view td:nth-child(5) {
+    display: none;
+}

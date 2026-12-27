@@ -12,6 +12,8 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
         button.setAttribute('aria-pressed', selected);
     });
     const status = filter.dataset.status;
+    document.getElementById('applicant-list').closest('table')
+        .classList.toggle('final-view', Boolean(filter.dataset.final));
 
     let url;
     if (filter.dataset.final) {
@@ -51,8 +53,8 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
         <tr>
             <td>${index + 1}</td>
             <td>${applicant.name}</td>
-            <td>${applicant.createdAt.replace('T', ' ').slice(0, 16)}</td>
-            <td><span class="badge">${statusLabels[applicant.status]}</span></td>
+            <td>${applicant.createdAt ? applicant.createdAt.replace('T', ' ').slice(0, 16) : '-'}</td>
+            <td><span class="badge">${applicant.status ? statusLabels[applicant.status] : (applicant.leader ? '스터디장' : '참여자')}</span></td>
             <td>${applicant.status === 'PENDING' 
             ? `<button type="button" class="primary approve-button"
                 data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
