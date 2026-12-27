@@ -38,11 +38,8 @@ async function loadApplicants(filter) {
         if (!response.ok) {
             const message = await response.text();
             const tbody = document.getElementById('applicant-list');
-            tbody.innerHTML = `
-            <tr>
-                <td colspan="5">${message}</td>
-            </tr>
-        `;
+            tbody.innerHTML = '<tr><td colspan="5"></td></tr>';
+            tbody.querySelector('td').textContent = message;
             return;
         }
         const applicants = await response.json();
@@ -58,21 +55,22 @@ async function loadApplicants(filter) {
             return;
         }
         applicants.forEach((applicant, index) => {
-            tbody.innerHTML += `
-        <tr>
-            <td>${index + 1}</td>
-            <td>${applicant.name}</td>
-            <td>${applicant.createdAt ? applicant.createdAt.replace('T', ' ').slice(0, 16) : '-'}</td>
-            <td><span class="badge">${applicant.status ? statusLabels[applicant.status] ?? '알 수 없음' : (applicant.leader ? '스터디장' : '참여자')}</span></td>
-            <td>${applicant.status === 'PENDING'
-                ? `<button type="button" class="primary approve-button"
-                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
-               <button type="button" class="button reject-button"
-                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
-                : '-'}
-            </td>
-        </tr>
-        `;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td class="applicant-name"></td>
+                <td>${applicant.createdAt ? applicant.createdAt.replace('T', ' ').slice(0, 16) : '-'}</td>
+                <td><span class="badge">${applicant.status ? statusLabels[applicant.status] ?? '알 수 없음' : (applicant.leader ? '스터디장' : '참여자')}</span></td>
+                <td>${applicant.status === 'PENDING'
+                    ? `<button type="button" class="primary approve-button"
+                    data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
+                    <button type="button" class="button reject-button"
+                    data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
+                    : '-'}
+                </td>
+            `;
+            row.querySelector('.applicant-name').textContent = applicant.name;
+            tbody.appendChild(row);
         });
     }
     catch (error) {
