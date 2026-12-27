@@ -5,12 +5,19 @@ const statusLabels = {
     APPROVED: '승인',
     REJECTED: '거절'
 };
-filters.forEach(filter => filter.addEventListener('click', async () => {
-    filters.forEach(button => {
-        const selected = button === filter;
-        button.classList.toggle('primary', selected);
-        button.setAttribute('aria-pressed', selected);
+filters.forEach(filter => {
+    filter.addEventListener('click', async () => {
+        filters.forEach(button => {
+            const selected = button === filter;
+            button.classList.toggle('primary', selected);
+            button.setAttribute('aria-pressed', String(selected));
+        });
+
+        await loadApplicants(filter);
     });
+});
+
+async function loadApplicants(filter) {
     const status = filter.dataset.status;
 
     let url;
@@ -53,7 +60,7 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
             <td>${applicant.name}</td>
             <td>${applicant.createdAt.replace('T', ' ').slice(0, 16)}</td>
             <td><span class="badge">${statusLabels[applicant.status]}</span></td>
-            <td>${applicant.status === 'PENDING' 
+            <td>${applicant.status === 'PENDING'
             ? `<button type="button" class="primary approve-button"
                 data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
                <button type="button" class="button reject-button"
@@ -61,9 +68,9 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
             : '-'}
             </td>
         </tr>
-    `;
+        `;
     });
-}));
+}
 
 document.getElementById('applicant-list').addEventListener('click', async (event) => {
 
@@ -88,6 +95,14 @@ document.getElementById('applicant-list').addEventListener('click', async (event
 
 
 });
+
+async function refreshCurrentApplicants() {
+    const selectedFitler = document.querySelector('.tabs button[aria-pressed="true"]');
+
+    if (selectedFitler) {
+        await loadApplicants(selectedFitler);
+    }
+}
 
 async function processApplication(button, successMessage) {
 
@@ -126,14 +141,15 @@ async function processApplication(button, successMessage) {
                 const message = await response.text();
 
                 alert(message);
-                location.reload();
+                await refreshCurrentApplicants();
                 return;
             }
             alert('요청 처리에 실패했습니다.');
             return;
         }
         alert(successMessage);
-        location.reload();
+        await refreshCurrentApplicants();
+
     } catch (error) {
         alert('서버에 연결하지 못했습니다.');
     } finally {
