@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>스터디 상세 | GDGoC 스터디</title>
     <link rel="stylesheet" th:href="@{/css/study.css}">
 </head>
@@ -49,7 +51,11 @@
             </th:block>
 
 
-            <button class="bookmark-heart" id="bookmark-button" type="button" aria-label="찜하기" aria-pressed="false">
+            <button class="bookmark-heart"
+                    id="bookmark-button"
+                    type="button"
+                    aria-label="찜하기"
+                    th:attr="aria-pressed=${isBookmarked}, data-study-id=${study.studyId}">
                 <span class="heart-off" aria-hidden="true">🤍</span>
                 <span class="heart-on" aria-hidden="true">❤️</span>
             </button>
@@ -94,9 +100,27 @@
     document.querySelector('#cancel-apply-dialog')?.addEventListener('click', () => applyDialog.close());
 
     const bookmarkButton = document.querySelector('#bookmark-button');
-    bookmarkButton.addEventListener('click', () => {
-        const selected = bookmarkButton.getAttribute('aria-pressed') === 'true';
-        bookmarkButton.setAttribute('aria-pressed', String(!selected));
+    bookmarkButton?.addEventListener('click', async () => {
+        const studyId = bookmarkButton.dataset.studyId;
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+        const response = await fetch(`/api/studies/${studyId}/bookmark`, {
+            method: 'POST',
+            headers: {
+                [csrfHeader]: csrfToken
+            }
+        });
+
+        if (response.status === 401) {
+            alert('로그인 후 이용할 수 있습니다.');
+            location.href = '/login';
+            return;
+        }
+        if (response.ok) {
+            const data = await response.json();
+            bookmarkButton.setAttribute('aria-pressed', String(data.bookmarked));
+        }
     });
 </script>
 </body>

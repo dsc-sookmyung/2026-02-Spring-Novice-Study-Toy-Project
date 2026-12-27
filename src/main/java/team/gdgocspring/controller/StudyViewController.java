@@ -17,6 +17,7 @@ import team.gdgocspring.domain.User;
 import team.gdgocspring.service.StudyApplicationService;
 import team.gdgocspring.service.StudyService;
 import team.gdgocspring.service.UserService;
+import team.gdgocspring.service.StudyBookmarkService;
 
 import java.util.List;
 
@@ -26,12 +27,21 @@ public class StudyViewController {
     private final StudyService studyService;
     private final UserService userService;
     private final StudyApplicationService studyApplicationService;
+    private final StudyBookmarkService bookmarkService;
 
-    public StudyViewController(ObjectProvider<ClientRegistrationRepository> registrations, StudyService studyService, UserService userService, StudyApplicationService studyApplicationService) {
+    // 생성자
+    public StudyViewController(
+            ObjectProvider<ClientRegistrationRepository> registrations,
+            StudyService studyService,
+            UserService userService,
+            StudyApplicationService studyApplicationService,
+            StudyBookmarkService bookmarkService
+    ) {
         this.registrations = registrations;
         this.studyService = studyService;
         this.userService = userService;
         this.studyApplicationService = studyApplicationService;
+        this.bookmarkService = bookmarkService;
     }
     //스터디 목록 조회
     @GetMapping({"/", "/studies"})
@@ -46,6 +56,7 @@ public class StudyViewController {
         Study study = studyService.getStudy(id);
         boolean isOwner = account != null && study.getOwner().getGoogleSubject().equals(account.getSubject());
         int currentParticipantCount = studyService.getCurrentParticipantCount(study);
+        boolean isBookmarked = false;
 
         StudyApplication myApplication = null;
         if (account != null && !isOwner) {
@@ -53,10 +64,16 @@ public class StudyViewController {
             myApplication = studyApplicationService.getActiveApplication(study, currentUser).orElse(null);
         }
 
+        if (account != null) {
+            User currentUser = userService.getUser(account.getSubject());
+            isBookmarked = bookmarkService.isBookmarked(study, currentUser);        }
+
         model.addAttribute("study", study);
         model.addAttribute("isOwner", isOwner);//스터디장에게만 수정 삭제 버튼 보임
         model.addAttribute("currentParticipantCount", currentParticipantCount);
         model.addAttribute("myApplication", myApplication);
+        model.addAttribute("isBookmarked", isBookmarked);
+
         return "studyDetail";
     }
 
@@ -178,6 +195,7 @@ public class StudyViewController {
 
         model.addAttribute("applications", myApplications);
         model.addAttribute("ownedStudies", ownedStudies);
+        model.addAttribute("bookmarkedStudies", bookmarkService.getMyBookmarks(currentUser));
         return "myPage";
     }
 
