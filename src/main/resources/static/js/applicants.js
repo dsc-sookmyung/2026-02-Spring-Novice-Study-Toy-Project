@@ -6,13 +6,19 @@ const statusLabels = {
     REJECTED: '거절',
     CANCELLED: '취소'
 };
+filters.forEach(filter => {
+    filter.addEventListener('click', async () => {
+        filters.forEach(button => {
+            const selected = button === filter;
+            button.classList.toggle('primary', selected);
+            button.setAttribute('aria-pressed', String(selected));
+        });
 
-filters.forEach(filter => filter.addEventListener('click', async () => {
-    filters.forEach(button => {
-        const selected = button === filter;
-        button.classList.toggle('primary', selected);
-        button.setAttribute('aria-pressed', selected);
+        await loadApplicants(filter);
     });
+});
+
+async function loadApplicants(filter) {
     const status = filter.dataset.status;
     document.getElementById('applicant-list').closest('table')
         .classList.toggle('final-view', Boolean(filter.dataset.final));
@@ -65,9 +71,9 @@ filters.forEach(filter => filter.addEventListener('click', async () => {
             : '-'}
             </td>
         </tr>
-    `;
+        `;
     });
-}));
+}
 
 document.getElementById('applicant-list').addEventListener('click', async (event) => {
 
@@ -92,6 +98,14 @@ document.getElementById('applicant-list').addEventListener('click', async (event
 
 
 });
+
+async function refreshCurrentApplicants() {
+    const selectedFitler = document.querySelector('.tabs button[aria-pressed="true"]');
+
+    if (selectedFitler) {
+        await loadApplicants(selectedFitler);
+    }
+}
 
 async function processApplication(button, successMessage) {
 
@@ -130,14 +144,15 @@ async function processApplication(button, successMessage) {
                 const message = await response.text();
 
                 alert(message);
-                location.reload();
+                await refreshCurrentApplicants();
                 return;
             }
             alert('요청 처리에 실패했습니다.');
             return;
         }
         alert(successMessage);
-        location.reload();
+        await refreshCurrentApplicants();
+
     } catch (error) {
         alert('서버에 연결하지 못했습니다.');
     } finally {
