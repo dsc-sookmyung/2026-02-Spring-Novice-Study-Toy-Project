@@ -35,4 +35,6 @@ public interface StudyApplicationRepository extends JpaRepository<StudyApplicati
     @EntityGraph(attributePaths = {"applicant"})
     List<StudyApplication> findByStudyAndStatusOrderByAppliedAtDesc(Study study, ApplicationStatus status);
 
+    //(study, applicant) 조합으로 기존행 하나 가져오는 메서드
+    Optional<StudyApplication> findByStudyAndApplicant(Study study, User applicant);
 }

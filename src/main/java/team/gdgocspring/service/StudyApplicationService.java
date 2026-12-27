@@ -39,12 +39,19 @@ public class StudyApplicationService {
             throw new IllegalStateException("모집이 마감된 스터디입니다.");
         }
 
-        // 규칙 3: 대기, 승인, 거절 상태인 경우 재신청 불가
-        boolean alreadyApplied = applications.existsByStudyAndApplicantAndStatusIn(
-                study, applicant, List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED, ApplicationStatus.REJECTED)
-        );
-        if (alreadyApplied) {
-            throw new IllegalStateException("이미 참가 신청한 스터디입니다.");
+        // 규칙 3: 기존 신청 내역 확인
+        Optional<StudyApplication> existingOpt = applications.findByStudyAndApplicant(study, applicant);
+        if (existingOpt.isPresent()) {
+            StudyApplication existing = existingOpt.get();
+
+            // 취소(CANCELED) 상태라면 새 행을 만들지 않고 기존 행을 PENDING으로 재사용
+            if (existing.getStatus() == ApplicationStatus.CANCELED) {
+                existing.reapply();
+                return existing;
+            }
+
+            // 대기(PENDING), 승인(APPROVED), 거절(REJECTED) 상태는 재신청 불가
+            throw new IllegalStateException("이미 참가 신청했거나 거절된 스터디입니다.");
         }
 
         StudyApplication application = new StudyApplication(study, applicant);

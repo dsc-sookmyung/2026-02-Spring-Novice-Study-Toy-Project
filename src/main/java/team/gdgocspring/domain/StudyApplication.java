@@ -44,6 +44,14 @@ public class StudyApplication {
         this.status = ApplicationStatus.CANCELED;
     }
 
+    public void reapply() {
+        if (this.status != ApplicationStatus.CANCELED) {
+            throw new IllegalStateException("취소된 신청만 재신청할 수 있습니다.");
+        }
+        this.status = ApplicationStatus.PENDING;
+        this.appliedAt = LocalDateTime.now();
+    }
+
     public void approve() {
         // 대기 상태인지 검사
         if (this.status != ApplicationStatus.PENDING) {
