@@ -3,7 +3,8 @@ const studyId = document.querySelector('.tabs').dataset.studyId;
 const statusLabels = {
     PENDING: '대기',
     APPROVED: '승인',
-    REJECTED: '거절'
+    REJECTED: '거절',
+    CANCELLED: '취소'
 };
 filters.forEach(filter => {
     filter.addEventListener('click', async () => {
@@ -17,8 +18,15 @@ filters.forEach(filter => {
     });
 });
 
+let currentController = null;
 async function loadApplicants(filter) {
+    currentController?.abort();
+    const controller = new AbortController();
+    currentController = controller;
+
     const status = filter.dataset.status;
+    document.getElementById('applicant-list').closest('table')
+        .classList.toggle('final-view', Boolean(filter.dataset.final));
 
     let url;
     if (filter.dataset.final) {
@@ -30,46 +38,57 @@ async function loadApplicants(filter) {
         }
     }
 
-    const response = await fetch(url);
-    if (!response.ok) {
-        const message = await response.text();
-        const tbody = document.getElementById('applicant-list');
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="5">${message}</td>
-            </tr>
-        `;
-        return;
-    }
-    const applicants = await response.json();
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) {
+            const message = await response.text();
+            const tbody = document.getElementById('applicant-list');
+            tbody.innerHTML = '<tr><td colspan="5"></td></tr>';
+            tbody.querySelector('td').textContent = message;
+            return;
+        }
+        const applicants = await response.json();
 
-    const tbody = document.getElementById('applicant-list');
-    tbody.innerHTML = '';
-    if (applicants.length === 0) {
-        tbody.innerHTML = `
+        const tbody = document.getElementById('applicant-list');
+        tbody.innerHTML = '';
+        if (applicants.length === 0) {
+            tbody.innerHTML = `
         <tr>
             <td colspan="5">해당하는 신청자가 없습니다.</td>
         </tr>
     `;
-        return;
+            return;
+        }
+        applicants.forEach((applicant, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td class="applicant-name"></td>
+                <td>${applicant.createdAt ? applicant.createdAt.replace('T', ' ').slice(0, 16) : '-'}</td>
+                <td><span class="badge">${applicant.status ? statusLabels[applicant.status] ?? '알 수 없음' : (applicant.leader ? '스터디장' : '참여자')}</span></td>
+                <td>${applicant.status === 'PENDING'
+                    ? `<button type="button" class="primary approve-button"
+                    data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
+                    <button type="button" class="button reject-button"
+                    data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
+                    : '-'}
+                </td>
+            `;
+            row.querySelector('.applicant-name').textContent = applicant.name;
+            tbody.appendChild(row);
+        });
     }
-    applicants.forEach((applicant, index) => {
-        tbody.innerHTML += `
-        <tr>
-            <td>${index + 1}</td>
-            <td>${applicant.name}</td>
-            <td>${applicant.createdAt.replace('T', ' ').slice(0, 16)}</td>
-            <td><span class="badge">${statusLabels[applicant.status]}</span></td>
-            <td>${applicant.status === 'PENDING'
-            ? `<button type="button" class="primary approve-button"
-                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/approve">승인</button>
-               <button type="button" class="button reject-button"
-                data-url="/api/studies/${studyId}/applications/${applicant.applicationId}/reject">거절</button>`
-            : '-'}
-            </td>
-        </tr>
+    catch (error) {
+        // 새로운 요청으로 인해 취소된 경우는 서버 오류로 처리하지 않음
+        if (error.name === 'AbortError') return;
+
+        document.getElementById('applicant-list').innerHTML = `
+            <tr>
+                <td colspan="5">서버에 연결하지 못했습니다.</td>
+            </tr>
         `;
-    });
+    }
+
 }
 
 document.getElementById('applicant-list').addEventListener('click', async (event) => {

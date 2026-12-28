@@ -9,10 +9,12 @@ import team.gdgocspring.domain.Study;
 import team.gdgocspring.domain.StudyApplication;
 import team.gdgocspring.domain.User;
 import team.gdgocspring.dto.ApplicantResponse;
+import team.gdgocspring.dto.ParticipantResponse;
 import team.gdgocspring.repository.StudyApplicationRepository;
 import team.gdgocspring.repository.StudyRepository;
 import team.gdgocspring.repository.UserRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -164,7 +166,7 @@ public class StudyApplicationService {
 
     // 스터디별 최종 참여자 목록 조회
     @Transactional(readOnly = true)
-    public List<ApplicantResponse> getParticipants(
+    public List<ParticipantResponse> getParticipants(
             Long studyId, String googleSubject) {
         Study study = studyRepository.findById(studyId)
                 .orElseThrow(() -> new IllegalArgumentException("존재하지 않는 스터디입니다."));
@@ -175,11 +177,22 @@ public class StudyApplicationService {
             throw new IllegalStateException("아직 모집이 완료되지 않았습니다. 모집 완료 후 최종 참여자가 확정됩니다.");
         }
 
-        return applicationRepository
-            .findAllByStudy_IdAndStatusOrderByCreatedAtAsc(studyId, ApplicationStatus.APPROVED)
-                .stream()
-                .map(ApplicantResponse::new)
-                .toList();
+        // 스터디장 조회 : 신청 내역에 없으므로 따로 조회
+        User leader = userRepository.findById(study.getLeaderId())
+                .orElseThrow(() -> new IllegalArgumentException("스터디장을 찾을 수 없습니다."));
+
+        List<ParticipantResponse> participants = new ArrayList<>();
+
+        participants.add(new ParticipantResponse(leader, true));
+
+        List<StudyApplication> applications = applicationRepository
+                .findAllByStudy_IdAndStatusOrderByCreatedAtAsc(studyId, ApplicationStatus.APPROVED);
+
+        for (StudyApplication application : applications) {
+            participants.add(new ParticipantResponse(application.getUser(), false));
+        }
+
+        return participants;
     }
 
     // 특정 스터디의 특정 신청 내역 조회
