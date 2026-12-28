@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>스터디 상세 | GDGoC 스터디</title>
     <link rel="stylesheet" th:href="@{/css/study.css}">
 </head>
@@ -10,43 +12,115 @@
 <header th:replace="~{fragments/header :: header}"></header>
 <main class="">
     <a class="link" th:href="@{/studies}">‹ 스터디 목록으로</a>
-    <h1>스터디 상세</h1>
+    <h1 th:text="${study.title}">스터디 상세</h1>
     <div class="detail">
         <section class="panel">
             <h2>스터디 소개</h2>
-            <p>등록된 소개가 없습니다.</p>
+            <p th:text="${study.description}">등록된 소개가 없습니다.</p>
         </section>
+
         <aside class="panel count">
-            <div class="toolbar"><strong>모집 상태</strong><span>—</span></div>
-            <strong class="total">—</strong>
+            <div class="toolbar">
+                <strong>모집 상태</strong>
+                <span th:text="${study.closed ? '모집 마감' : '모집 중'}">—</span>
+            </div>
+            <strong class="total" th:text="|${currentParticipantCount} / ${study.capacity}|">—</strong>
             <span>스터디장 포함</span>
-            <button type="button" class="primary" id="apply-button">참가 신청</button>
-            <button class="bookmark-heart" id="bookmark-button" type="button" aria-label="찜하기" aria-pressed="false">
+
+            <!-- 일반 사용자(스터디장이 아닌 경우)에게만 신청/취소 영역 노출 -->
+            <th:block th:unless="${isOwner}">
+                <!-- 아직 신청하지 않은 경우 -->
+                <button th:if="${myApplication == null}"
+                        type="button"
+                        class="primary"
+                        id="apply-button"
+                        th:disabled="${study.closed}"
+                        th:text="${study.closed ? '모집 마감' : '참가 신청'}">참가 신청</button>
+
+                <!-- 이미 신청한 경우 -->
+                <div th:if="${myApplication != null}">
+                    <p th:text="|신청 상태: ${myApplication.status.label}|">신청 상태: 대기</p>
+                    <form th:if="${myApplication.status.name() == 'PENDING'}"
+                          th:action="@{/applications/{id}/cancel(id=${myApplication.applicationId})}"
+                          method="post"
+                          onsubmit="return confirm('참가 신청을 취소하시겠습니까?');">
+                        <input type="hidden" name="redirectUrl" th:value="@{/studies/{id}(id=${study.studyId})}">
+                        <button type="submit" class="button">신청 취소</button>
+                    </form>
+                </div>
+            </th:block>
+
+
+            <button class="bookmark-heart"
+                    id="bookmark-button"
+                    type="button"
+                    aria-label="찜하기"
+                    th:attr="aria-pressed=${isBookmarked}, data-study-id=${study.studyId}">
                 <span class="heart-off" aria-hidden="true">🤍</span>
                 <span class="heart-on" aria-hidden="true">❤️</span>
             </button>
         </aside>
     </div>
-    <div class="actions">
-        <a class="button" th:href="@{/studies/1/edit}">수정</a>
-        <a class="button" th:href="@{/studies/1/applicants}">신청자 관리</a>
+
+    <div class="actions" th:if="${isOwner}">
+        <a class="button" th:href="@{/studies/{studyId}/edit(studyId=${study.studyId})}">수정</a>
+        <a class="button" th:href="@{/studies/{studyId}/applicants(studyId=${study.studyId})}">신청자 관리</a>
+
+        <!-- 모집 마감 / 재오픈 버튼 -->
+        <form th:if="${!study.closed}"
+              th:action="@{/studies/{studyId}/close(studyId=${study.studyId})}"
+              method="post" style="display:inline;"
+              onsubmit="return confirm('모집을 마감하시겠습니까?');">
+            <button type="submit" class="button">모집 마감</button>
+        </form>
+        <form th:if="${study.closed}"
+              th:action="@{/studies/{studyId}/reopen(studyId=${study.studyId})}"
+              method="post" style="display:inline;"
+              onsubmit="return confirm('모집을 다시 시작하시겠습니까?');">
+            <button type="submit" class="button">모집 재오픈</button>
+        </form>
+
+        <form th:action="@{/studies/{studyId}/delete(studyId=${study.studyId})}" method="post" style="display:inline;"
+              onsubmit="return confirm('정말 이 스터디를 삭제하시겠습니까?');">
+            <button type="submit" class="button">삭제</button>
+        </form>
     </div>
 </main>
 <dialog id="apply-dialog" aria-labelledby="apply-title">
     <h2 id="apply-title">스터디 참가 신청</h2>
     <p>이 스터디에 참가를 신청하시겠어요?</p>
-    <form method="dialog" class="actions">
-        <button value="cancel">취소</button>
-        <button value="confirm" class="primary">신청하기</button>
+    <form th:action="@{/studies/{studyId}/apply(studyId=${study.studyId})}" method="post" class="actions">
+        <button type="button" id="cancel-apply-dialog">취소</button>
+        <button type="submit" class="primary">신청하기</button>
     </form>
 </dialog>
 <script>
     const applyDialog = document.querySelector('#apply-dialog');
-    document.querySelector('#apply-button').addEventListener('click', () => applyDialog.showModal());
+    document.querySelector('#apply-button')?.addEventListener('click', () => applyDialog.showModal());
+    document.querySelector('#cancel-apply-dialog')?.addEventListener('click', () => applyDialog.close());
+
     const bookmarkButton = document.querySelector('#bookmark-button');
-    bookmarkButton.addEventListener('click', () => {
-        const selected = bookmarkButton.getAttribute('aria-pressed') === 'true';
-        bookmarkButton.setAttribute('aria-pressed', String(!selected));
+    bookmarkButton?.addEventListener('click', async () => {
+        const studyId = bookmarkButton.dataset.studyId;
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+        const response = await fetch(`/api/studies/${studyId}/bookmark`, {
+            method: 'POST',
+            headers: {
+                [csrfHeader]: csrfToken
+            }
+        });
+
+        if (response.status === 401) {
+            alert('로그인 후 이용할 수 있습니다.');
+            location.href = '/login';
+            return;
+        }
+        if (response.ok) {
+            const data = await response.json();
+            bookmarkButton.setAttribute('aria-pressed', String(data.bookmarked));
+        }
     });
 </script>
 </body>
