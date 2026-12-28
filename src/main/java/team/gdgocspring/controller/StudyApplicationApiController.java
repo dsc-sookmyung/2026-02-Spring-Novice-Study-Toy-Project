@@ -7,6 +7,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 import team.gdgocspring.domain.ApplicationStatus;
 import team.gdgocspring.dto.ApplicantResponse;
+import team.gdgocspring.dto.ParticipantResponse;
 import team.gdgocspring.service.StudyApplicationService;
 import java.security.Principal;
 import java.util.List;
@@ -70,10 +71,10 @@ public class StudyApplicationApiController {
 
     // 스터디별 참여자 목록 조회
     @GetMapping("/api/studies/{studyId}/participants")
-    public ResponseEntity<List<ApplicantResponse>> getParticipants(
+    public ResponseEntity<List<ParticipantResponse>> getParticipants(
             @PathVariable("studyId") Long studyId,
             Principal principal ) {
-        List<ApplicantResponse> participants =
+        List<ParticipantResponse> participants =
                 applicationService.getParticipants(
                         studyId, principal.getName());
 

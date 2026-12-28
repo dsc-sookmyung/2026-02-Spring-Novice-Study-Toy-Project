@@ -96,7 +96,15 @@ public class StudyService {
 
     @Transactional
     public Study update(long id, UpdateStudyRequest request, String googleSubject) {
-        Study study = findForEdit(id, googleSubject);
+        Study study = studyRepository.findByIdForUpdate(id)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "존재하지 않는 스터디입니다."));
+
+        if (!study.getLeaderId().equals(googleSubject)) {
+            throw new IllegalArgumentException(
+                    "스터디 개설자만 수정할 수 있습니다.");
+        }
 
         String title = request.getTitle();
         String description = request.getDescription();
