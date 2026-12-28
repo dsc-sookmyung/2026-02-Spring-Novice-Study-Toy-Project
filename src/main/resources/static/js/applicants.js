@@ -18,7 +18,12 @@ filters.forEach(filter => {
     });
 });
 
+let currentController = null;
 async function loadApplicants(filter) {
+    currentController?.abort();
+    const controller = new AbortController();
+    currentController = controller;
+
     const status = filter.dataset.status;
     document.getElementById('applicant-list').closest('table')
         .classList.toggle('final-view', Boolean(filter.dataset.final));
@@ -34,7 +39,7 @@ async function loadApplicants(filter) {
     }
 
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) {
             const message = await response.text();
             const tbody = document.getElementById('applicant-list');
@@ -74,6 +79,9 @@ async function loadApplicants(filter) {
         });
     }
     catch (error) {
+        // 새로운 요청으로 인해 취소된 경우는 서버 오류로 처리하지 않음
+        if (error.name === 'AbortError') return;
+
         document.getElementById('applicant-list').innerHTML = `
             <tr>
                 <td colspan="5">서버에 연결하지 못했습니다.</td>
